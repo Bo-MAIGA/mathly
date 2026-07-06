@@ -1,8 +1,9 @@
-"""RAG ChromaDB : indexation de PDF de cours + recherche semantique."""
+"""RAG ChromaDB : indexation de documents de cours (PDF/DOCX/image) + recherche semantique."""
 import logging
 
 import chromadb
 import google.generativeai as genai
+from docx import Document as DocxDocument
 from pypdf import PdfReader
 
 from config import get_settings
@@ -20,10 +21,42 @@ def _collection():
     return _client.get_or_create_collection("documents_cours")
 
 
+# Modeles d'embedding essayes dans l'ordre : certaines cles API n'ont pas
+# encore acces aux modeles les plus recents, ou l'inverse selon le projet Google Cloud.
+_MODELES_EMBEDDING_CANDIDATS = [
+    settings.embedding_model,
+    "models/text-embedding-004",
+    "models/gemini-embedding-001",
+    "models/embedding-001",
+]
+
+_modele_embedding_valide: str | None = None
+
+
 def _embed(textes: list[str]) -> list[list[float]]:
+    global _modele_embedding_valide
     genai.configure(api_key=settings.google_api_key)
-    resultat = genai.embed_content(model=settings.embedding_model, content=textes)
-    return resultat["embedding"]
+
+    if _modele_embedding_valide:
+        resultat = genai.embed_content(model=_modele_embedding_valide, content=textes)
+        return resultat["embedding"]
+
+    derniere_erreur: Exception | None = None
+    for modele in dict.fromkeys(_MODELES_EMBEDDING_CANDIDATS):  # dedoublonne en gardant l'ordre
+        try:
+            resultat = genai.embed_content(model=modele, content=textes)
+            _modele_embedding_valide = modele
+            logger.info("Modele d'embedding retenu : %s", modele)
+            return resultat["embedding"]
+        except Exception as exc:
+            logger.warning("Modele d'embedding %s indisponible : %s", modele, exc)
+            derniere_erreur = exc
+
+    raise RuntimeError(
+        "Aucun modele d'embedding Google disponible avec cette cle API "
+        f"(essaye : {list(dict.fromkeys(_MODELES_EMBEDDING_CANDIDATS))}). "
+        f"Derniere erreur : {derniere_erreur}"
+    )
 
 
 def _decouper(texte: str, taille: int = 1000, chevauchement: int = 150) -> list[str]:
@@ -35,10 +68,53 @@ def _decouper(texte: str, taille: int = 1000, chevauchement: int = 150) -> list[
     return [c.strip() for c in chunks if c.strip()]
 
 
-def indexer_pdf(chemin: str, document_id: int, utilisateur_id: int) -> int:
-    """Extrait le texte d'un PDF, le decoupe et l'indexe. Retourne le nombre de chunks."""
+def _extraire_pdf(chemin: str) -> str:
     reader = PdfReader(chemin)
-    texte = "\n".join(page.extract_text() or "" for page in reader.pages)
+    return "\n".join(page.extract_text() or "" for page in reader.pages)
+
+
+def _extraire_docx(chemin: str) -> str:
+    doc = DocxDocument(chemin)
+    parties = [p.text for p in doc.paragraphs if p.text.strip()]
+    for table in doc.tables:
+        for ligne in table.rows:
+            parties.append(" | ".join(c.text for c in ligne.cells))
+    return "\n".join(parties)
+
+
+def _extraire_image(chemin: str) -> str:
+    """Transcrit le contenu (texte + maths) d'une image via Gemini Vision — pas besoin d'API OCR dediee."""
+    genai.configure(api_key=settings.google_api_key)
+    modele = genai.GenerativeModel(settings.gemini_model)
+    with open(chemin, "rb") as f:
+        donnees_image = f.read()
+    mime = "image/png" if chemin.lower().endswith(".png") else "image/jpeg"
+    reponse = modele.generate_content([
+        "Transcris integralement le texte et les formules mathematiques visibles sur cette image, "
+        "en LaTeX pour les formules (delimiteurs $...$). Ne commente pas, ne resume pas.",
+        {"mime_type": mime, "data": donnees_image},
+    ])
+    return reponse.text or ""
+
+
+_EXTRACTEURS = {
+    ".pdf": _extraire_pdf,
+    ".docx": _extraire_docx,
+    ".png": _extraire_image,
+    ".jpg": _extraire_image,
+    ".jpeg": _extraire_image,
+}
+
+
+def indexer_document(chemin: str, document_id: int, utilisateur_id: int) -> int:
+    """Extrait le texte (PDF/DOCX/image), le decoupe et l'indexe. Retourne le nombre de chunks."""
+    import os
+    extension = os.path.splitext(chemin)[1].lower()
+    extracteur = _EXTRACTEURS.get(extension)
+    if extracteur is None:
+        raise ValueError(f"Type de fichier non supporte : {extension}")
+
+    texte = extracteur(chemin)
     chunks = _decouper(texte)
     if not chunks:
         return 0

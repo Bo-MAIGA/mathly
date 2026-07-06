@@ -1,4 +1,4 @@
-"""Upload et indexation RAG des documents de cours (PDF)."""
+"""Upload et indexation RAG des documents de cours (PDF, DOCX, images)."""
 import os
 import uuid
 
@@ -16,6 +16,8 @@ from services.gamification_service import attribuer_badge
 router = APIRouter(prefix="/api/documents", tags=["documents"])
 settings = get_settings()
 
+EXTENSIONS_ACCEPTEES = {".pdf", ".docx", ".png", ".jpg", ".jpeg"}
+
 
 @router.get("", response_model=list[DocumentOut])
 def lister(db: DbSession = Depends(get_db),
@@ -27,31 +29,40 @@ def lister(db: DbSession = Depends(get_db),
 @router.post("", response_model=DocumentOut, status_code=201)
 async def uploader(fichier: UploadFile, db: DbSession = Depends(get_db),
                    utilisateur: Utilisateur = Depends(utilisateur_courant)):
-    if not (fichier.filename or "").lower().endswith(".pdf"):
-        raise HTTPException(status_code=422, detail="Seuls les PDF sont acceptes")
+    nom = fichier.filename or ""
+    extension = os.path.splitext(nom)[1].lower()
+    if extension not in EXTENSIONS_ACCEPTEES:
+        raise HTTPException(
+            status_code=422,
+            detail=f"Format non supporte ({extension or 'inconnu'}). "
+                   f"Formats acceptes : {', '.join(sorted(EXTENSIONS_ACCEPTEES))}",
+        )
 
     contenu = await fichier.read()
     if len(contenu) > settings.max_upload_mb * 1024 * 1024:
         raise HTTPException(status_code=413, detail=f"Fichier > {settings.max_upload_mb} Mo")
 
     os.makedirs(settings.upload_dir, exist_ok=True)
-    chemin = os.path.join(settings.upload_dir, f"{uuid.uuid4().hex}.pdf")
+    chemin = os.path.join(settings.upload_dir, f"{uuid.uuid4().hex}{extension}")
     with open(chemin, "wb") as f:
         f.write(contenu)
 
-    document = Document(utilisateur_id=utilisateur.id, titre=fichier.filename,
-                        nom_fichier=fichier.filename, chemin=chemin)
+    document = Document(utilisateur_id=utilisateur.id, titre=nom, nom_fichier=nom, chemin=chemin)
     db.add(document)
     db.commit()
     db.refresh(document)
 
     try:
-        document.nb_chunks = rag_service.indexer_pdf(chemin, document.id, utilisateur.id)
+        document.nb_chunks = rag_service.indexer_document(chemin, document.id, utilisateur.id)
         document.est_indexe = document.nb_chunks > 0
         db.commit()
         attribuer_badge(db, utilisateur.id, "archiviste")
     except Exception as exc:
-        raise HTTPException(status_code=500, detail=f"Indexation echouee : {exc}")
+        db.delete(document)
+        db.commit()
+        if os.path.exists(chemin):
+            os.remove(chemin)
+        raise HTTPException(status_code=502, detail=f"Indexation echouee : {exc}")
 
     db.refresh(document)
     return document

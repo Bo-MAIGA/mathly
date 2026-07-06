@@ -45,17 +45,19 @@ export default function PanneauDocuments() {
           className="btn btn-sm btn-outline-light"
           disabled={enCours}
           onClick={() => inputFichier.current?.click()}
-          title="Importer un PDF de cours"
+          title="Importer un PDF, DOCX ou une image de cours"
         >
-          {enCours ? "…" : "+ PDF"}
+          {enCours ? "…" : "+ Document"}
         </button>
-        <input ref={inputFichier} type="file" accept="application/pdf" hidden onChange={uploader} />
+        <input ref={inputFichier} type="file"
+               accept=".pdf,.docx,.png,.jpg,.jpeg"
+               hidden onChange={uploader} />
       </div>
 
       {erreur && <div className="alert alert-danger py-1 px-2 small">{erreur}</div>}
 
       {documents.length === 0 ? (
-        <p className="small text-white-50 mb-0">Aucun document importé. Ajoutez un PDF pour activer la recherche dans vos cours.</p>
+        <p className="small text-white-50 mb-0">Aucun document importé. Ajoutez un PDF, DOCX ou une image de cours pour activer la recherche dedans.</p>
       ) : (
         <ul className="list-unstyled small mb-0">
           {documents.map((doc) => (
