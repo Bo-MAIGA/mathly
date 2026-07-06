@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Paramètres — Mathly</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="/css/style.css" rel="stylesheet">
+</head>
+<body class="p-4">
+  <div class="container" style="max-width: 560px;">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+      <h3>⚙️ Paramètres</h3>
+      <a href="/index.html" class="btn btn-outline-primary btn-sm">← Retour au chat</a>
+    </div>
+    <div class="card p-4">
+      <form id="form-parametres">
+        <label class="form-label">Thème</label>
+        <select name="theme" class="form-select mb-3">
+          <option value="clair">Clair</option>
+          <option value="sombre">Sombre</option>
+        </select>
+        <label class="form-label">Mode pédagogique par défaut</label>
+        <select name="mode_defaut" class="form-select mb-3">
+          <option value="standard">Standard</option>
+          <option value="socratique">Socratique</option>
+          <option value="indice">Indice</option>
+          <option value="enfant">Enfant</option>
+          <option value="professeur">Professeur</option>
+          <option value="verification">Vérification</option>
+        </select>
+        <label class="form-label">Agent par défaut</label>
+        <select name="agent_defaut" class="form-select mb-3">
+          <option value="general">Général</option>
+          <option value="algebre">Algèbre</option>
+          <option value="analyse">Analyse</option>
+          <option value="geometrie">Géométrie</option>
+          <option value="probabilites">Probabilités</option>
+          <option value="informatique">Informatique</option>
+        </select>
+        <div class="form-check form-switch mb-3">
+          <input name="notifications" class="form-check-input" type="checkbox" id="notif">
+          <label class="form-check-label" for="notif">Notifications</label>
+        </div>
+        <button class="btn btn-primary w-100" type="submit">Enregistrer</button>
+      </form>
+    </div>
+  </div>
+  <script src="/js/api.js"></script>
+  <script src="/js/auth.js"></script>
+  <script>
+    exigerConnexion();
+    const form = document.getElementById("form-parametres");
+    api("/api/parametres").then(p => {
+      form.theme.value = p.theme;
+      form.mode_defaut.value = p.mode_defaut;
+      form.agent_defaut.value = p.agent_defaut;
+      form.notifications.checked = p.notifications;
+    });
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      await api("/api/parametres", {
+        method: "PATCH",
+        body: JSON.stringify({
+          theme: form.theme.value,
+          mode_defaut: form.mode_defaut.value,
+          agent_defaut: form.agent_defaut.value,
+          notifications: form.notifications.checked,
+        }),
+      });
+      alert("Paramètres enregistrés ✔");
+    });
+  </script>
+</body>
+</html>

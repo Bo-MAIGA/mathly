@@ -1,0 +1,32 @@
+"""Mathly — AI Math Chatbot. Point d'entree FastAPI."""
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+
+from database import Base, engine
+from routes import (admin, analytics, auth, calcul, chats, documents,
+                    gamification, messages, objectifs, parametres, recherche)
+
+Base.metadata.create_all(bind=engine)
+
+app = FastAPI(
+    title="Mathly API",
+    description="AI Math Chatbot — FastAPI + LangChain (Gemini/Claude) + SymPy + ChromaDB",
+    version="3.0.0",
+)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],  # A restreindre en production (domaine du frontend)
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+for module in (auth, chats, messages, calcul, documents, gamification,
+               objectifs, parametres, analytics, admin, recherche):
+    app.include_router(module.router)
+
+
+@app.get("/api/sante")
+def sante():
+    return {"statut": "ok", "version": "3.0.0"}
