@@ -27,9 +27,11 @@ Assistant IA de mathématiques avec pédagogie adaptative, calcul symbolique, RA
 | IA | LangChain + Gemini 2.5 Flash + Claude Haiku |
 | Math | SymPy 1.12+ / Matplotlib 3.8+ |
 | RAG | ChromaDB + text-embedding-004 |
-| Frontend | HTML/CSS/JS vanilla + Bootstrap 5 + KaTeX + Chart.js |
+| Frontend | Next.js 14 (App Router) + TypeScript + Bootstrap 5 + KaTeX + Chart.js |
 
 ## Démarrage rapide
+
+### Backend
 
 ```bash
 cd backend
@@ -39,17 +41,21 @@ cp .env.example .env                    # renseigner les clés API + DATABASE_UR
 python seed.py                          # admin + modules IA par défaut
 uvicorn main:app --reload
 ```
+→ API + docs Swagger : http://localhost:8000/docs
 
-Puis servir `frontend/` avec n'importe quel serveur statique :
+### Frontend
 
 ```bash
-cd frontend && python -m http.server 8080
+cd frontend
+npm install
+cp .env.local.example .env.local        # NEXT_PUBLIC_API_BASE si le backend n'est pas sur :8000
+npm run dev
 ```
+→ http://localhost:3000
 
-- Frontend : http://localhost:8080
-- API + docs Swagger : http://localhost:8000/docs
+Les appels `/api/*` du frontend sont automatiquement redirigés vers le backend FastAPI (`next.config.mjs`, `rewrites`).
 
-> Prérequis : PostgreSQL 15 en local (ou adapter `DATABASE_URL` dans `.env`).
+> Prérequis : PostgreSQL 15 en local (ou adapter `DATABASE_URL` dans `.env`), Node.js 18+.
 
 ## Structure du projet
 
@@ -70,9 +76,12 @@ backend/
                              # gamification, objectifs, parametres, analytics,
                              # admin, recherche
 frontend/
-├── index.html               # Interface de chat
-├── pages/                   # connexion, inscription, dashboard, paramètres
-└── js/                      # api (client + SSE), auth, chat, dashboard
+├── src/app/                  # App Router : /, /connexion, /inscription,
+│                             # /chat, /dashboard, /parametres
+├── src/components/RenduMaths.tsx  # Rendu Markdown minimal + LaTeX (KaTeX)
+└── src/lib/
+    ├── api.ts                # Client API (fetch + streaming SSE)
+    └── auth.tsx              # Contexte d'authentification (React)
 ```
 
 ## Feuille de route

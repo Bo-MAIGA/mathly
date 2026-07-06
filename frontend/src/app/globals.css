@@ -4,7 +4,9 @@
   --mathly-fond: #f5f7fa;
 }
 
-body { background: var(--mathly-fond); }
+body {
+  background: var(--mathly-fond);
+}
 
 .sidebar {
   width: 280px;
@@ -53,4 +55,6 @@ body { background: var(--mathly-fond); }
   font-size: 0.85rem;
 }
 
-.katex-display { overflow-x: auto; }
+.katex-display {
+  overflow-x: auto;
+}

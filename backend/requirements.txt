@@ -34,5 +34,6 @@ reportlab>=4.0
 
 # Utils
 pydantic>=2.7
+pydantic[email]>=2.7
 pydantic-settings>=2.3
 httpx>=0.27
