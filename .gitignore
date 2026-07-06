@@ -1,15 +1,25 @@
-# Environnement virtuel
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
 .venv/
 venv/
-env/
-ENV/
 
-# Fichiers de configuration / Secrets
+# Env / secrets
 .env
+*.env.local
 
-# Base de données locale
+# Data
+backend/uploads/*
+!backend/uploads/.gitkeep
+backend/chroma_db/
 *.sqlite3
+*.db
 
-# Python cache
-__pycache__/
-*.pyc
+# IDE / OS
+.vscode/
+.idea/
+.DS_Store
+
+# Logs
+*.log

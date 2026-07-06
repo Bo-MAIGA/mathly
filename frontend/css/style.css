@@ -1,0 +1,56 @@
+:root {
+  --mathly-primaire: #1d4e6b;
+  --mathly-accent: #2e86ab;
+  --mathly-fond: #f5f7fa;
+}
+
+body { background: var(--mathly-fond); }
+
+.sidebar {
+  width: 280px;
+  min-height: 100vh;
+  background: var(--mathly-primaire);
+  color: #fff;
+}
+
+.zone-chat {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+}
+
+#messages {
+  flex: 1;
+  overflow-y: auto;
+  padding: 1.5rem;
+}
+
+.bulle {
+  max-width: 75%;
+  padding: 0.75rem 1rem;
+  border-radius: 1rem;
+  margin-bottom: 0.75rem;
+  line-height: 1.55;
+}
+
+.bulle-user {
+  background: var(--mathly-accent);
+  color: #fff;
+  margin-left: auto;
+  border-bottom-right-radius: 0.25rem;
+}
+
+.bulle-assistant {
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-bottom-left-radius: 0.25rem;
+}
+
+.badge-gamification {
+  background: rgba(255, 255, 255, 0.15);
+  border-radius: 2rem;
+  padding: 0.25rem 0.75rem;
+  font-size: 0.85rem;
+}
+
+.katex-display { overflow-x: auto; }

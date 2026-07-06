@@ -1,0 +1,130 @@
+// Client API Mathly — appels REST + streaming SSE
+// Appel direct au backend (pas de proxy Next.js) pour ne pas retarder/bufferiser le streaming SSE.
+const API_BASE = process.env.NEXT_PUBLIC_API_BASE || "http://localhost:8000";
+
+export interface Utilisateur {
+  id: number;
+  nom: string;
+  email: string;
+  niveau_scolaire: string;
+  avatar_url: string | null;
+  date_creation: string;
+  est_admin: boolean;
+  est_actif: boolean;
+}
+
+export interface DocumentCours {
+  id: number;
+  titre: string;
+  nom_fichier: string;
+  nb_chunks: number;
+  est_indexe: boolean;
+  date_creation: string;
+}
+
+export interface Chat {
+  id: number;
+  titre: string;
+  mode_pedagogique: string;
+  agent_specialise: string;
+  est_archive: boolean;
+  date_creation: string;
+}
+
+export interface Message {
+  id: number;
+  role: "user" | "assistant";
+  contenu: string;
+  graphe_base64: string | null;
+  modele_utilise: string | null;
+  date_creation: string;
+}
+
+export interface EtatGamification {
+  xp_total: number;
+  niveau: number;
+  streak_jours: number;
+  badges?: string;
+  nouveaux_badges?: string[];
+}
+
+class ApiError extends Error {}
+
+function token(): string | null {
+  if (typeof window === "undefined") return null;
+  return localStorage.getItem("mathly_token");
+}
+
+function entetes(json = true): HeadersInit {
+  const h: Record<string, string> = {};
+  const t = token();
+  if (t) h["Authorization"] = `Bearer ${t}`;
+  if (json) h["Content-Type"] = "application/json";
+  return h;
+}
+
+export async function api<T>(chemin: string, options: RequestInit = {}): Promise<T> {
+  const estFormData = options.body instanceof FormData;
+  const reponse = await fetch(`${API_BASE}${chemin}`, {
+    ...options,
+    headers: { ...entetes(!estFormData), ...(options.headers || {}) },
+  });
+
+  if (reponse.status === 401) {
+    if (typeof window !== "undefined") {
+      localStorage.removeItem("mathly_token");
+      window.location.href = "/connexion";
+    }
+    throw new ApiError("Non authentifie");
+  }
+  if (!reponse.ok) {
+    const err = await reponse.json().catch(() => ({}));
+    throw new ApiError(err.detail || `Erreur ${reponse.status}`);
+  }
+  if (reponse.status === 204) return null as T;
+  return reponse.json();
+}
+
+export async function apiStream(
+  chemin: string,
+  corps: unknown,
+  surChunk: (texte: string) => void,
+  surFin: (donnees: { modele: string; latence_ms: number; gamification: EtatGamification }) => void,
+  surErreur: (message: string) => void,
+): Promise<void> {
+  const reponse = await fetch(`${API_BASE}${chemin}`, {
+    method: "POST",
+    headers: entetes(),
+    body: JSON.stringify(corps),
+  });
+  if (!reponse.ok || !reponse.body) {
+    surErreur(`Erreur ${reponse.status}`);
+    return;
+  }
+
+  const lecteur = reponse.body.getReader();
+  const decodeur = new TextDecoder();
+  let tampon = "";
+
+  while (true) {
+    const { done, value } = await lecteur.read();
+    if (done) break;
+    tampon += decodeur.decode(value, { stream: true });
+
+    const blocs = tampon.split("\n\n");
+    tampon = blocs.pop() ?? "";
+    for (const bloc of blocs) {
+      let evenement = "message";
+      let donneesBrutes = "";
+      for (const ligne of bloc.split("\n")) {
+        if (ligne.startsWith("event:")) evenement = ligne.slice(6).trim();
+        if (ligne.startsWith("data:")) donneesBrutes += ligne.slice(5).trim();
+      }
+      if (!donneesBrutes) continue;
+      const obj = JSON.parse(donneesBrutes);
+      if (evenement === "chunk") surChunk(obj.texte);
+      else if (evenement === "fin") surFin(obj);
+      else if (evenement === "erreur") surErreur(obj.detail);
+    }
+  }
+}
