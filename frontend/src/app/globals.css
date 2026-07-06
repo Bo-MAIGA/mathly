@@ -110,9 +110,51 @@ body {
   font-weight: 600;
 }
 
-.katex-display {
-  overflow-x: auto;
+/* --- Rendu mathematique premium --- */
+.rendu-maths .katex {
+  font-size: 1.12em; /* symboles legerement plus grands que le texte */
 }
+
+.rendu-maths .katex-display {
+  overflow-x: auto;
+  overflow-y: hidden;
+  margin: 0.9rem 0;
+  padding: 0.75rem 1rem;
+  background: #f7fafc;
+  border-left: 3px solid var(--mathly-accent);
+  border-radius: 0.4rem;
+}
+
+.bulle-user .rendu-maths .katex-display {
+  background: rgba(255, 255, 255, 0.14);
+  border-left-color: rgba(255, 255, 255, 0.6);
+}
+
+.rendu-maths h4, .rendu-maths h5, .rendu-maths h6 {
+  margin: 0.9rem 0 0.4rem;
+  font-weight: 700;
+}
+
+.rendu-maths ul, .rendu-maths ol {
+  margin: 0.3rem 0 0.5rem;
+  padding-left: 1.4rem;
+}
+
+.rendu-maths li { margin-bottom: 0.2rem; }
+
+.rendu-maths code {
+  background: #eef2f6;
+  border-radius: 0.25rem;
+  padding: 0.1rem 0.35rem;
+  font-size: 0.9em;
+}
+
+.bulle-user .rendu-maths code {
+  background: rgba(255, 255, 255, 0.2);
+  color: #fff;
+}
+
+.rendu-maths hr { margin: 0.8rem 0; }
 
 /* Indicateur de frappe (assistant en train de repondre) */
 .points-saisie {
