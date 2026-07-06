@@ -28,21 +28,8 @@ Assistant IA de mathématiques avec pédagogie adaptative, calcul symbolique, RA
 | Math | SymPy 1.12+ / Matplotlib 3.8+ |
 | RAG | ChromaDB + text-embedding-004 |
 | Frontend | HTML/CSS/JS vanilla + Bootstrap 5 + KaTeX + Chart.js |
-| Infra | Docker Compose + Nginx |
 
 ## Démarrage rapide
-
-### Avec Docker (recommandé)
-
-```bash
-cp backend/.env.example backend/.env   # renseigner GOOGLE_API_KEY (et ANTHROPIC_API_KEY)
-docker compose up --build
-```
-
-- Frontend : http://localhost:8080
-- API + docs Swagger : http://localhost:8000/docs
-
-### En local (développement)
 
 ```bash
 cd backend
@@ -58,6 +45,11 @@ Puis servir `frontend/` avec n'importe quel serveur statique :
 ```bash
 cd frontend && python -m http.server 8080
 ```
+
+- Frontend : http://localhost:8080
+- API + docs Swagger : http://localhost:8000/docs
+
+> Prérequis : PostgreSQL 15 en local (ou adapter `DATABASE_URL` dans `.env`).
 
 ## Structure du projet
 
