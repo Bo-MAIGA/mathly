@@ -1,10 +1,12 @@
 """Envoi de message avec streaming SSE — flux central du diagramme de sequence."""
+import asyncio
 import json
 import time
 
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session as DbSession
 from sse_starlette.sse import EventSourceResponse
+from starlette.concurrency import run_in_threadpool
 
 from database import SessionLocal, get_db
 from dependencies import utilisateur_courant
@@ -45,7 +47,12 @@ async def envoyer_message_sse(chat_id: int, donnees: MessageCreate,
         debut = time.monotonic()
         contexte_rag = None
         try:
-            contexte_rag = rag_service.rechercher_contexte(question, utilisateur_id)
+            # Hors thread + timeout : un appel Chroma/Google lent ne doit jamais
+            # retarder le premier chunk de reponse au-dela de 3 secondes.
+            contexte_rag = await asyncio.wait_for(
+                run_in_threadpool(rag_service.rechercher_contexte, question, utilisateur_id),
+                timeout=3.0,
+            )
         except Exception:
             pass
 

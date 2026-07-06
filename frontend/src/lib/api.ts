@@ -1,4 +1,7 @@
 // Client API Mathly — appels REST + streaming SSE
+// Appel direct au backend (pas de proxy Next.js) pour ne pas retarder/bufferiser le streaming SSE.
+const API_BASE = process.env.NEXT_PUBLIC_API_BASE || "http://localhost:8000";
+
 export interface Utilisateur {
   id: number;
   nom: string;
@@ -62,7 +65,7 @@ function entetes(json = true): HeadersInit {
 
 export async function api<T>(chemin: string, options: RequestInit = {}): Promise<T> {
   const estFormData = options.body instanceof FormData;
-  const reponse = await fetch(chemin, {
+  const reponse = await fetch(`${API_BASE}${chemin}`, {
     ...options,
     headers: { ...entetes(!estFormData), ...(options.headers || {}) },
   });
@@ -89,7 +92,7 @@ export async function apiStream(
   surFin: (donnees: { modele: string; latence_ms: number; gamification: EtatGamification }) => void,
   surErreur: (message: string) => void,
 ): Promise<void> {
-  const reponse = await fetch(chemin, {
+  const reponse = await fetch(`${API_BASE}${chemin}`, {
     method: "POST",
     headers: entetes(),
     body: JSON.stringify(corps),
