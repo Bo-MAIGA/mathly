@@ -5,12 +5,22 @@ from sqlalchemy.orm import Session as DbSession
 
 from database import get_db
 from dependencies import utilisateur_courant
-from models import Parametre, Utilisateur
+from models import Admin, Parametre, Utilisateur
 from schemas import Token, UtilisateurCreate, UtilisateurLogin, UtilisateurOut
 from security import creer_token, hasher_mot_de_passe, verifier_mot_de_passe
 from services.gamification_service import obtenir_ou_creer
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
+
+
+def _est_admin(db: DbSession, utilisateur_id: int) -> bool:
+    return db.query(Admin).filter(Admin.utilisateur_id == utilisateur_id).first() is not None
+
+
+def _utilisateur_out(db: DbSession, utilisateur: Utilisateur) -> UtilisateurOut:
+    donnees = UtilisateurOut.model_validate(utilisateur)
+    donnees.est_admin = _est_admin(db, utilisateur.id)
+    return donnees
 
 
 @router.post("/inscription", response_model=Token, status_code=201)
@@ -33,7 +43,7 @@ def inscription(donnees: UtilisateurCreate, db: DbSession = Depends(get_db)):
     obtenir_ou_creer(db, utilisateur.id)
 
     return Token(access_token=creer_token(utilisateur.id),
-                 utilisateur=UtilisateurOut.model_validate(utilisateur))
+                 utilisateur=_utilisateur_out(db, utilisateur))
 
 
 @router.post("/connexion", response_model=Token)
@@ -48,9 +58,9 @@ def connexion(donnees: UtilisateurLogin, db: DbSession = Depends(get_db)):
     db.commit()
 
     return Token(access_token=creer_token(utilisateur.id),
-                 utilisateur=UtilisateurOut.model_validate(utilisateur))
+                 utilisateur=_utilisateur_out(db, utilisateur))
 
 
 @router.get("/moi", response_model=UtilisateurOut)
-def moi(utilisateur: Utilisateur = Depends(utilisateur_courant)):
-    return utilisateur
+def moi(utilisateur: Utilisateur = Depends(utilisateur_courant), db: DbSession = Depends(get_db)):
+    return _utilisateur_out(db, utilisateur)

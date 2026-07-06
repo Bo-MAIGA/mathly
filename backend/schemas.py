@@ -29,6 +29,8 @@ class UtilisateurOut(BaseModel):
     niveau_scolaire: str
     avatar_url: str | None = None
     date_creation: datetime
+    est_admin: bool = False
+    est_actif: bool = True
 
     class Config:
         from_attributes = True

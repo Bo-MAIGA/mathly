@@ -6,6 +6,17 @@ export interface Utilisateur {
   niveau_scolaire: string;
   avatar_url: string | null;
   date_creation: string;
+  est_admin: boolean;
+  est_actif: boolean;
+}
+
+export interface DocumentCours {
+  id: number;
+  titre: string;
+  nom_fichier: string;
+  nb_chunks: number;
+  est_indexe: boolean;
+  date_creation: string;
 }
 
 export interface Chat {

@@ -5,16 +5,23 @@ from sqlalchemy.orm import Session as DbSession
 
 from database import get_db
 from dependencies import admin_courant
-from models import Chat, Message, ModuleIA, Utilisateur
+from models import Admin, Chat, Message, ModuleIA, Utilisateur
 from schemas import UtilisateurOut
 
 router = APIRouter(prefix="/api/admin", tags=["admin"])
 
 
+def _vers_sortie(db: DbSession, utilisateur: Utilisateur) -> UtilisateurOut:
+    donnees = UtilisateurOut.model_validate(utilisateur)
+    donnees.est_admin = db.query(Admin).filter(Admin.utilisateur_id == utilisateur.id).first() is not None
+    return donnees
+
+
 @router.get("/utilisateurs", response_model=list[UtilisateurOut])
 def lister_utilisateurs(db: DbSession = Depends(get_db),
                         _: Utilisateur = Depends(admin_courant)):
-    return db.query(Utilisateur).order_by(Utilisateur.date_creation.desc()).all()
+    utilisateurs = db.query(Utilisateur).order_by(Utilisateur.date_creation.desc()).all()
+    return [_vers_sortie(db, u) for u in utilisateurs]
 
 
 @router.patch("/utilisateurs/{utilisateur_id}/basculer-actif", response_model=UtilisateurOut)
@@ -26,7 +33,7 @@ def basculer_actif(utilisateur_id: int, db: DbSession = Depends(get_db),
     utilisateur.est_actif = not utilisateur.est_actif
     db.commit()
     db.refresh(utilisateur)
-    return utilisateur
+    return _vers_sortie(db, utilisateur)
 
 
 @router.get("/statistiques")

@@ -3,6 +3,7 @@
 import { FormEvent, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import RenduMaths from "@/components/RenduMaths";
+import PanneauDocuments from "@/components/PanneauDocuments";
 import { api, apiStream, Chat, EtatGamification, Message } from "@/lib/api";
 import { useAuth, useExigerConnexion } from "@/lib/auth";
 
@@ -18,11 +19,12 @@ const AGENTS: Record<string, string> = {
 interface BulleAffichee {
   role: "user" | "assistant";
   contenu: string;
+  enCours?: boolean;
 }
 
 export default function PageChat() {
   useExigerConnexion();
-  const { deconnecter } = useAuth();
+  const { utilisateur, deconnecter } = useAuth();
 
   const [chats, setChats] = useState<Chat[]>([]);
   const [chatActif, setChatActif] = useState<Chat | null>(null);
@@ -68,7 +70,7 @@ export default function PageChat() {
 
     const chat = chatActif ?? (await nouveauChat());
     setSaisie("");
-    setBulles((b) => [...b, { role: "user", contenu }, { role: "assistant", contenu: "…" }]);
+    setBulles((b) => [...b, { role: "user", contenu }, { role: "assistant", contenu: "", enCours: true }]);
 
     let texteComplet = "";
     await apiStream(
@@ -96,45 +98,69 @@ export default function PageChat() {
   return (
     <div className="d-flex">
       <aside className="sidebar p-3 d-flex flex-column">
-        <h4 className="mb-3">∑ Mathly</h4>
-        <button className="btn btn-light btn-sm mb-3" onClick={nouveauChat}>+ Nouvelle conversation</button>
+        <h4 className="mb-3 marque">∑ Mathly</h4>
+        <button className="btn btn-light btn-sm mb-3 fw-semibold" onClick={nouveauChat}>+ Nouvelle conversation</button>
 
-        <label className="form-label small mb-1">Mode pédagogique</label>
+        <label className="form-label small mb-1 text-white-50">Mode pédagogique</label>
         <select className="form-select form-select-sm mb-2" value={mode}
                 onChange={(e) => setMode(e.target.value)}>
           {Object.entries(MODES).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
         </select>
-        <label className="form-label small mb-1">Agent spécialisé</label>
+        <label className="form-label small mb-1 text-white-50">Agent spécialisé</label>
         <select className="form-select form-select-sm mb-3" value={agent}
                 onChange={(e) => setAgent(e.target.value)}>
           {Object.entries(AGENTS).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
         </select>
 
-        <div className="list-group list-group-flush flex-grow-1 overflow-auto">
+        <hr className="border-white-50 opacity-25 my-1" />
+        <PanneauDocuments />
+        <hr className="border-white-50 opacity-25 my-1" />
+
+        <div className="list-group list-group-flush flex-grow-1 overflow-auto mb-2">
+          {chats.length === 0 && (
+            <p className="small text-white-50 mt-2">Aucune conversation. Cliquez sur « + Nouvelle conversation ».</p>
+          )}
           {chats.map((chat) => (
             <button key={chat.id}
-                    className="list-group-item list-group-item-action text-truncate"
+                    className={`list-group-item list-group-item-action text-truncate ${chatActif?.id === chat.id ? "active" : ""}`}
                     onClick={() => ouvrirChat(chat)}>
               {chat.titre}
             </button>
           ))}
         </div>
 
-        <div className="d-flex gap-2 my-3">
+        <div className="d-flex gap-2 my-2">
           <span className="badge-gamification">{gamification?.xp_total ?? 0} XP</span>
           <span className="badge-gamification">Niv. {gamification?.niveau ?? 1}</span>
           <span className="badge-gamification">🔥 {gamification?.streak_jours ?? 0}</span>
         </div>
         <Link href="/dashboard" className="btn btn-outline-light btn-sm mb-2">📊 Dashboard</Link>
         <Link href="/parametres" className="btn btn-outline-light btn-sm mb-2">⚙️ Paramètres</Link>
+        {utilisateur?.est_admin && (
+          <Link href="/admin" className="btn btn-outline-light btn-sm mb-2">🛡️ Administration</Link>
+        )}
         <button className="btn btn-outline-light btn-sm" onClick={deconnecter}>Déconnexion</button>
       </aside>
 
       <main className="zone-chat flex-grow-1">
+        <header className="entete-chat px-4 py-3 bg-white border-bottom d-flex align-items-center gap-2">
+          <span className="badge rounded-pill text-bg-light border">{MODES[mode]}</span>
+          <span className="badge rounded-pill text-bg-light border">{AGENTS[agent]}</span>
+        </header>
+
         <div id="messages" ref={zoneMessages}>
+          {bulles.length === 0 && (
+            <div className="text-center text-muted mt-5">
+              <div className="fs-1 mb-2">∑</div>
+              <p>Posez votre première question de mathématiques.<br />Formules LaTeX supportées : <code>$x^2 + 1$</code></p>
+            </div>
+          )}
           {bulles.map((b, i) => (
-            <div key={i} className={`bulle bulle-${b.role}`}>
-              <RenduMaths texte={b.contenu} />
+            <div key={i} className={`bulle bulle-${b.role} d-flex align-items-start gap-2`}>
+              <span className="avatar-icone">{b.role === "user" ? "🧑" : "∑"}</span>
+              <div className="flex-grow-1">
+                {b.enCours ? <PointsSaisie /> : <RenduMaths texte={b.contenu} />}
+              </div>
             </div>
           ))}
         </div>
@@ -146,5 +172,13 @@ export default function PageChat() {
         </form>
       </main>
     </div>
+  );
+}
+
+function PointsSaisie() {
+  return (
+    <span className="points-saisie">
+      <span></span><span></span><span></span>
+    </span>
   );
 }
