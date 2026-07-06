@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import Link from "next/link";
 import Chart from "chart.js/auto";
+import AppShell from "@/components/AppShell";
 import { api } from "@/lib/api";
 import { useExigerConnexion } from "@/lib/auth";
 
@@ -79,10 +79,10 @@ export default function PageDashboard() {
   ];
 
   return (
+    <AppShell>
     <div className="p-4 container">
       <div className="d-flex justify-content-between align-items-center mb-4">
         <h3>📊 Mon dashboard</h3>
-        <Link href="/chat" className="btn btn-outline-primary btn-sm">← Retour au chat</Link>
       </div>
 
       <div className="row g-3 mb-4">
@@ -111,5 +111,6 @@ export default function PageDashboard() {
         </ol>
       </div>
     </div>
+    </AppShell>
   );
 }

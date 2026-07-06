@@ -1,7 +1,7 @@
 "use client";
 
 import { FormEvent, useEffect, useState } from "react";
-import Link from "next/link";
+import AppShell from "@/components/AppShell";
 import { api } from "@/lib/api";
 import { useExigerConnexion } from "@/lib/auth";
 
@@ -31,10 +31,10 @@ export default function PageParametres() {
   if (!parametre) return null;
 
   return (
+    <AppShell>
     <div className="p-4 container" style={{ maxWidth: 560 }}>
       <div className="d-flex justify-content-between align-items-center mb-4">
         <h3>⚙️ Paramètres</h3>
-        <Link href="/chat" className="btn btn-outline-primary btn-sm">← Retour au chat</Link>
       </div>
       <div className="card p-4">
         <form onSubmit={enregistrer}>
@@ -78,5 +78,6 @@ export default function PageParametres() {
         </form>
       </div>
     </div>
+    </AppShell>
   );
 }

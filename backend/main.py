@@ -4,7 +4,8 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from database import Base, engine
 from routes import (admin, analytics, auth, calcul, chats, documents,
-                    gamification, messages, objectifs, parametres, recherche)
+                    gamification, messages, objectifs, parametres, recherche,
+                    studio)
 
 Base.metadata.create_all(bind=engine)
 
@@ -23,7 +24,7 @@ app.add_middleware(
 )
 
 for module in (auth, chats, messages, calcul, documents, gamification,
-               objectifs, parametres, analytics, admin, recherche):
+               objectifs, parametres, analytics, admin, recherche, studio):
     app.include_router(module.router)
 
 

@@ -84,6 +84,33 @@ frontend/
     └── auth.tsx              # Contexte d'authentification (React)
 ```
 
+## Sections de l'application
+
+- **💬 Chat** : conversations IA (6 modes × 6 agents), streaming SSE, LaTeX, **upload de document** 📎 et **saisie vocale** 🎤 directement dans la barre de saisie
+- **📚 Studio** (style NotebookLM) : ajout de sources (PDF/DOCX/image), puis génération de **résumés, flashcards, quiz interactifs et devoirs complets** — chaque génération rapporte de l'XP
+- **📊 Dashboard** : activité, répartition par agent/mode, classement
+- **⚙️ Paramètres** / **🛡️ Administration**
+
+## Évaluation (evals/)
+
+```
+evals/
+├── metrics.py      → Accuracy, Brier Score, ECE, Hallucination Rate
+├── judge.py        → LLM-as-a-Judge (Claude) + vérificateur SymPy
+├── benchmarks/
+│   ├── gsm8k.py        → Standard de l'industrie (8 500 problèmes)
+│   ├── math_dataset.py → Niveau compétition (12 500 problèmes, 5 niveaux)
+│   └── custom_mi.py    → Benchmark Licence MI (enrichissable via evals/data/custom_mi.json)
+├── run_eval.py     → CLI complet avec export JSON versionné
+└── results/        → Résultats commitables = reproductibilité prouvée
+```
+
+```bash
+# depuis la racine, venv backend actif
+python -m evals.run_eval --benchmark custom_mi --limite 10
+python -m evals.run_eval --benchmark gsm8k --limite 50 --juge   # juge Claude en plus
+```
+
 ## Feuille de route
 
 - [ ] Annales d'examens (objectif : 500+ questions)

@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
+import AppShell from "@/components/AppShell";
 import { api, Utilisateur } from "@/lib/api";
 import { useAuth, useExigerConnexion } from "@/lib/auth";
 
@@ -55,10 +55,10 @@ export default function PageAdmin() {
   if (!pret || !utilisateur?.est_admin) return null;
 
   return (
+    <AppShell>
     <div className="p-4 container-fluid" style={{ maxWidth: 1100 }}>
       <div className="d-flex justify-content-between align-items-center mb-4">
         <h3>🛡️ Administration</h3>
-        <Link href="/chat" className="btn btn-outline-primary btn-sm">← Retour au chat</Link>
       </div>
 
       {erreur && <div className="alert alert-danger">{erreur}</div>}
@@ -127,5 +127,6 @@ export default function PageAdmin() {
         </table>
       </div>
     </div>
+    </AppShell>
   );
 }

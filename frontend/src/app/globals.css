@@ -136,3 +136,96 @@ body {
   0%, 60%, 100% { transform: translateY(0); opacity: 0.5; }
   30% { transform: translateY(-4px); opacity: 1; }
 }
+
+/* --- Rail de navigation (sections) --- */
+.nav-rail {
+  width: 76px;
+  min-height: 100vh;
+  background: var(--mathly-primaire);
+  flex-shrink: 0;
+  gap: 0.35rem;
+}
+
+.nav-rail-marque {
+  font-size: 1.6rem;
+  font-weight: 700;
+  color: #fff;
+  text-decoration: none;
+}
+
+.nav-rail-lien {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.1rem;
+  width: 62px;
+  padding: 0.5rem 0.25rem;
+  border-radius: 0.75rem;
+  color: rgba(255, 255, 255, 0.75);
+  text-decoration: none;
+  background: transparent;
+}
+
+.nav-rail-lien:hover {
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
+}
+
+.nav-rail-lien.actif {
+  background: var(--mathly-accent);
+  color: #fff;
+}
+
+.nav-rail-icone { font-size: 1.15rem; }
+.nav-rail-libelle { font-size: 0.62rem; font-weight: 600; }
+
+.contenu-section {
+  height: 100vh;
+  overflow-y: auto;
+}
+
+/* La sidebar interne du chat est plus etroite maintenant qu'il y a le rail */
+.sidebar { width: 265px; }
+
+/* --- Studio : flashcards --- */
+.flashcard {
+  min-height: 150px;
+  cursor: pointer;
+  perspective: 800px;
+  user-select: none;
+}
+
+.flashcard-face {
+  border-radius: 0.75rem;
+  border: 1px solid #dbe3ec;
+  background: #fff;
+  padding: 1rem;
+  min-height: 150px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  box-shadow: 0 1px 3px rgba(15, 40, 60, 0.08);
+}
+
+.flashcard-face.verso {
+  background: #eef6fb;
+  border-color: var(--mathly-accent);
+}
+
+/* --- Studio : quiz --- */
+.option-quiz.correcte { background: #d1e7dd !important; border-color: #198754 !important; }
+.option-quiz.incorrecte { background: #f8d7da !important; border-color: #dc3545 !important; }
+
+/* --- Bouton micro actif --- */
+.btn-micro.ecoute {
+  background: #dc3545 !important;
+  border-color: #dc3545 !important;
+  color: #fff !important;
+  animation: pulsation 1.2s infinite;
+}
+
+@keyframes pulsation {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(220, 53, 69, 0.5); }
+  50% { box-shadow: 0 0 0 8px rgba(220, 53, 69, 0); }
+}
