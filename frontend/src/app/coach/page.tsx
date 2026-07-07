@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import AppShell from "@/components/AppShell";
 import Icone from "@/components/Icone";
 import RenduMaths from "@/components/RenduMaths";
+import RevisionDuJour from "@/components/RevisionDuJour";
 import { api, EtatGamification } from "@/lib/api";
 import { useExigerConnexion } from "@/lib/auth";
 
@@ -137,6 +138,18 @@ export default function PageCoach() {
 
   async function corrigerSeance() {
     setSeanceCorrigee(true);
+    // Alimente le carnet d'erreurs avec les fautes de la seance
+    const fautes = seance
+      .filter((q, i) => reponsesSeance[i] !== q.bonne_reponse)
+      .map((q, ) => ({
+        question: q.question, bonne_reponse: q.bonne_reponse,
+        ma_reponse: reponsesSeance[seance.indexOf(q)] ?? "(sans réponse)",
+        explication: q.explication ?? "", theme: jourActif?.theme ?? "coach",
+      }));
+    if (fautes.length) {
+      api("/api/revision/erreurs", { method: "POST",
+        body: JSON.stringify({ erreurs: fautes }) }).catch(() => {});
+    }
     try {
       const r = await api<{ xp_gagne: number; gamification: EtatGamification }>(
         "/api/coach/seance/score",
@@ -173,6 +186,8 @@ export default function PageCoach() {
         </div>
 
         {erreur && <div className="alert alert-danger">{erreur}</div>}
+
+        {!jourActif && <RevisionDuJour />}
 
         {/* ===== Etape 1 : pas de plan -> diagnostic ===== */}
         {!etat && questionsDiag.length === 0 && (

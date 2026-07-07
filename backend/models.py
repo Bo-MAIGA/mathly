@@ -214,6 +214,28 @@ class QuizQuestion(Base):
     document = relationship("Document", back_populates="quiz_questions")
 
 
+class ErreurRevision(Base):
+    """Carnet d'erreurs intelligent : chaque faute commise (quiz, seance coach)
+    est capturee puis re-testee aux intervalles optimaux (SM-2) jusqu'a maitrise."""
+    __tablename__ = "erreurs_revision"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    utilisateur_id: Mapped[int] = mapped_column(ForeignKey("utilisateurs.id"))
+    question: Mapped[str] = mapped_column(Text)
+    bonne_reponse: Mapped[str] = mapped_column(Text)
+    ma_reponse: Mapped[str] = mapped_column(Text)
+    explication: Mapped[str | None] = mapped_column(Text)
+    diagnostic: Mapped[str | None] = mapped_column(Text)  # misconception identifiee par l'IA
+    theme: Mapped[str] = mapped_column(String(100), default="general")
+    # Etat de repetition espacee (SM-2)
+    facilite: Mapped[float] = mapped_column(Float, default=2.5)
+    intervalle_jours: Mapped[int] = mapped_column(Integer, default=0)
+    repetitions: Mapped[int] = mapped_column(Integer, default=0)
+    prochaine_revision: Mapped[date] = mapped_column(Date, default=date.today)
+    maitrisee: Mapped[bool] = mapped_column(Boolean, default=False)
+    date_creation: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+
+
 class Recherche(Base):
     __tablename__ = "recherches"
 

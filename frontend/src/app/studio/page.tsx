@@ -166,6 +166,18 @@ export default function PageStudio() {
   async function corrigerQuiz() {
     setCorrige(true);
     if (!docActif) return;
+    // Alimente le carnet d'erreurs avec les fautes du quiz
+    const fautes = quiz
+      .filter((q) => reponses[q.id] !== q.bonne_reponse)
+      .map((q) => ({
+        question: q.question, bonne_reponse: q.bonne_reponse,
+        ma_reponse: reponses[q.id] ?? "(sans réponse)",
+        explication: q.explication ?? "", theme: docActif.titre.slice(0, 100),
+      }));
+    if (fautes.length) {
+      api("/api/revision/erreurs", { method: "POST",
+        body: JSON.stringify({ erreurs: fautes }) }).catch(() => {});
+    }
     try {
       const resultat = await api<{ xp_gagne: number; gamification: EtatGamification }>(
         `/api/studio/${docActif.id}/quiz/score`,

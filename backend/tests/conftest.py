@@ -25,13 +25,14 @@ from fastapi import FastAPI  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 
 from database import Base, SessionLocal, engine  # noqa: E402
-from routes import analytics, auth, chats, gamification, objectifs, parametres  # noqa: E402
+from routes import (analytics, auth, chats, gamification, objectifs,  # noqa: E402
+                    parametres, revision)
 
 
 @pytest.fixture(scope="session")
 def application() -> FastAPI:
     app = FastAPI()
-    for module in (auth, chats, parametres, gamification, objectifs, analytics):
+    for module in (auth, chats, parametres, gamification, objectifs, analytics, revision):
         app.include_router(module.router)
     return app
 

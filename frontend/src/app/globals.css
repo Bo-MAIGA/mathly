@@ -1116,6 +1116,23 @@ a { transition: color var(--transition-rapide); }
   font-size: 0.88rem;
 }
 
+/* --- Carnet d'erreurs : carte de revision et diagnostic --- */
+.carte-revision { border-left: 3px solid var(--couleur-or); }
+
+.diagnostic-erreur {
+  background: #fff7e8;
+  border: 1px solid #f3ddb0;
+  border-radius: var(--rayon-s);
+  padding: 0.6rem 0.85rem;
+  font-size: 0.88rem;
+}
+
+[data-theme="sombre"] .diagnostic-erreur {
+  background: #2b2718;
+  border-color: #5c4d1e;
+  color: #e8d9a8;
+}
+
 /* --- Coach : grille du plan de 30 jours --- */
 .jour-plan {
   display: block;
