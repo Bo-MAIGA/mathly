@@ -2,6 +2,7 @@
 
 import { ChangeEvent, useEffect, useRef, useState } from "react";
 import AppShell from "@/components/AppShell";
+import ClavierMaths from "@/components/ClavierMaths";
 import Icone from "@/components/Icone";
 import RenduMaths from "@/components/RenduMaths";
 import { api, DocumentCours, EtatGamification } from "@/lib/api";
@@ -315,11 +316,11 @@ export default function PageStudio() {
                   {!evaluationDevoir && (
                     <div className="card p-4 mb-3">
                       <div className="carte-section-titre">Composez votre copie</div>
-                      <textarea className="form-control mb-3" rows={9}
-                                placeholder={"Exercice 1 :\nVotre raisonnement et vos résultats (LaTeX accepté : $x^2$)…\n\nExercice 2 :\n…"}
-                                value={reponsesDevoir}
-                                onChange={(e) => setReponsesDevoir(e.target.value)}
-                                disabled={evaluationEnCours} />
+                      <ClavierMaths valeur={reponsesDevoir}
+                                    surChangement={setReponsesDevoir}
+                                    disabled={evaluationEnCours}
+                                    placeholder={"Exercice 1 :\nVotre raisonnement et vos résultats — utilisez le clavier ci-dessus pour les formules.\n\nExercice 2 :\n…"} />
+                      <div className="mb-3" />
                       <div className="d-flex align-items-center gap-3 flex-wrap">
                         <button className="btn btn-primary"
                                 disabled={evaluationEnCours || reponsesDevoir.trim().length < 3}
