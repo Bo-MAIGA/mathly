@@ -15,9 +15,18 @@ app = FastAPI(
     version="3.0.0",
 )
 
+# Origines du frontend. "*" + allow_credentials est invalide selon la spec CORS
+# et provoque des "Failed to fetch" : on liste explicitement.
+ORIGINES_AUTORISEES = [
+    "http://localhost:3000",
+    "http://127.0.0.1:3000",
+    "http://localhost:8080",
+    "http://127.0.0.1:8080",
+]
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],  # A restreindre en production (domaine du frontend)
+    allow_origins=ORIGINES_AUTORISEES,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],

@@ -63,12 +63,21 @@ function entetes(json = true): HeadersInit {
   return h;
 }
 
+const MESSAGE_BACKEND_INJOIGNABLE =
+  `Impossible de contacter le serveur (${API_BASE}). ` +
+  "Vérifiez que le backend est démarré : uvicorn main:app --reload";
+
 export async function api<T>(chemin: string, options: RequestInit = {}): Promise<T> {
   const estFormData = options.body instanceof FormData;
-  const reponse = await fetch(`${API_BASE}${chemin}`, {
-    ...options,
-    headers: { ...entetes(!estFormData), ...(options.headers || {}) },
-  });
+  let reponse: Response;
+  try {
+    reponse = await fetch(`${API_BASE}${chemin}`, {
+      ...options,
+      headers: { ...entetes(!estFormData), ...(options.headers || {}) },
+    });
+  } catch {
+    throw new ApiError(MESSAGE_BACKEND_INJOIGNABLE);
+  }
 
   if (reponse.status === 401) {
     if (typeof window !== "undefined") {
@@ -92,11 +101,17 @@ export async function apiStream(
   surFin: (donnees: { modele: string; latence_ms: number; gamification: EtatGamification }) => void,
   surErreur: (message: string) => void,
 ): Promise<void> {
-  const reponse = await fetch(`${API_BASE}${chemin}`, {
-    method: "POST",
-    headers: entetes(),
-    body: JSON.stringify(corps),
-  });
+  let reponse: Response;
+  try {
+    reponse = await fetch(`${API_BASE}${chemin}`, {
+      method: "POST",
+      headers: entetes(),
+      body: JSON.stringify(corps),
+    });
+  } catch {
+    surErreur(MESSAGE_BACKEND_INJOIGNABLE);
+    return;
+  }
   if (!reponse.ok || !reponse.body) {
     surErreur(`Erreur ${reponse.status}`);
     return;

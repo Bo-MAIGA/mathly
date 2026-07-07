@@ -3,7 +3,6 @@ import logging
 
 import chromadb
 import google.generativeai as genai
-from docx import Document as DocxDocument
 from pypdf import PdfReader
 
 from config import get_settings
@@ -74,6 +73,11 @@ def _extraire_pdf(chemin: str) -> str:
 
 
 def _extraire_docx(chemin: str) -> str:
+    # Import differe : le backend doit demarrer meme si python-docx n'est pas installe
+    try:
+        from docx import Document as DocxDocument
+    except ImportError:
+        raise RuntimeError("python-docx n'est pas installe : pip install python-docx")
     doc = DocxDocument(chemin)
     parties = [p.text for p in doc.paragraphs if p.text.strip()]
     for table in doc.tables:
