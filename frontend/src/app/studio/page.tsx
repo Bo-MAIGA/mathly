@@ -235,9 +235,15 @@ export default function PageStudio() {
                 <div className="row g-3">
                   {cartes.map((carte) => (
                     <div className="col-md-6 col-lg-4" key={carte.id}>
-                      <div className="flashcard" onClick={() => basculerCarte(carte.id)}>
-                        <div className={`flashcard-face ${retournees.has(carte.id) ? "verso" : ""}`}>
-                          <RenduMaths texte={retournees.has(carte.id) ? carte.verso : carte.recto} />
+                      <div className={`flashcard3d ${retournees.has(carte.id) ? "retournee" : ""}`}
+                           onClick={() => basculerCarte(carte.id)}>
+                        <div className="flashcard3d-interieur">
+                          <div className="flashcard3d-face avant">
+                            <RenduMaths texte={carte.recto} />
+                          </div>
+                          <div className="flashcard3d-face arriere">
+                            <RenduMaths texte={carte.verso} />
+                          </div>
                         </div>
                       </div>
                       <p className="text-center text-muted small mt-1 mb-0">
