@@ -2,6 +2,7 @@
 
 import { ChangeEvent, useEffect, useRef, useState } from "react";
 import AppShell from "@/components/AppShell";
+import Icone from "@/components/Icone";
 import RenduMaths from "@/components/RenduMaths";
 import { api, DocumentCours, EtatGamification } from "@/lib/api";
 import { useExigerConnexion } from "@/lib/auth";
@@ -18,10 +19,10 @@ interface QuestionQuiz {
 }
 
 const ONGLETS: [Onglet, string][] = [
-  ["resume", "📝 Résumé"],
-  ["flashcards", "🗂️ Flashcards"],
-  ["quiz", "❓ Quiz"],
-  ["devoir", "📋 Devoir complet"],
+  ["resume", "Résumé"],
+  ["flashcards", "Flashcards"],
+  ["quiz", "Quiz"],
+  ["devoir", "Devoir complet"],
 ];
 
 export default function PageStudio() {
@@ -149,7 +150,7 @@ export default function PageStudio() {
         {/* Colonne sources */}
         <aside className="border-end bg-white p-3 d-flex flex-column" style={{ width: 300, flexShrink: 0 }}>
           <div className="d-flex justify-content-between align-items-center mb-3">
-            <h6 className="mb-0 fw-bold">📚 Sources</h6>
+            <h6 className="mb-0 fw-bold">Sources</h6>
             <button className="btn btn-sm btn-primary" disabled={enCours}
                     onClick={() => inputFichier.current?.click()}>
               + Ajouter
@@ -168,10 +169,10 @@ export default function PageStudio() {
                    className={`d-flex align-items-center rounded p-2 mb-1 ${docActif?.id === doc.id ? "bg-primary-subtle" : "bg-light"}`}
                    style={{ cursor: "pointer" }}
                    onClick={() => selectionner(doc)}>
-                <span className="me-2">{doc.est_indexe ? "📄" : "⏳"}</span>
+                <span className="me-2 text-muted d-inline-flex"><Icone nom={doc.est_indexe ? "document" : "horloge"} taille={15} /></span>
                 <span className="text-truncate small flex-grow-1" title={doc.nom_fichier}>{doc.titre}</span>
                 <button className="btn btn-sm text-muted p-0 ms-1"
-                        onClick={(e) => { e.stopPropagation(); supprimerDocument(doc); }}>✕</button>
+                        onClick={(e) => { e.stopPropagation(); supprimerDocument(doc); }}>×</button>
               </div>
             ))}
           </div>
@@ -186,7 +187,7 @@ export default function PageStudio() {
         <main className="flex-grow-1 p-4 overflow-auto">
           {!docActif ? (
             <div className="text-center text-muted mt-5">
-              <div className="fs-1 mb-2">📚</div>
+              <div className="mb-3 text-muted"><Icone nom="livre" taille={44} epaisseur={1.5} /></div>
               <p>Sélectionnez ou ajoutez une source pour commencer.</p>
             </div>
           ) : (
@@ -279,7 +280,7 @@ export default function PageStudio() {
                       })}
                       {corrige && q.explication && (
                         <div className="small text-muted mt-2">
-                          💡 <RenduMaths texte={q.explication} />
+                          <RenduMaths texte={q.explication} />
                         </div>
                       )}
                     </div>

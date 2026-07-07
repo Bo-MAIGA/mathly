@@ -26,7 +26,7 @@ export default function PageParametres() {
     evenement.preventDefault();
     if (!parametre) return;
     await api("/api/parametres", { method: "PATCH", body: JSON.stringify(parametre) });
-    alert("Paramètres enregistrés ✔");
+    alert("Paramètres enregistrés.");
   }
 
   if (!parametre) return null;
@@ -35,7 +35,7 @@ export default function PageParametres() {
     <AppShell>
     <div className="p-4 container" style={{ maxWidth: 560 }}>
       <div className="d-flex justify-content-between align-items-center mb-4">
-        <h3>⚙️ Paramètres</h3>
+        <h3>Paramètres</h3>
       </div>
       <div className="card p-4">
         <form onSubmit={enregistrer}>

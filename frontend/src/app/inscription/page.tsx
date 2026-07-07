@@ -60,10 +60,10 @@ export default function PageInscription() {
                 Progressez en mathématiques avec un tuteur IA disponible 24h/24.
               </p>
               <ul className="list-unstyled">
-                <li>🧮 Calcul symbolique et graphes</li>
-                <li>🎤 Dictez vos questions</li>
-                <li>🏆 Gagnez de l&apos;XP et des badges</li>
-                <li>📊 Suivez votre progression</li>
+                <li>Calcul symbolique et graphes</li>
+                <li>Dictez vos questions</li>
+                <li>Gagnez de l&apos;XP et des badges</li>
+                <li>Suivez votre progression</li>
               </ul>
             </div>
           </div>

@@ -58,7 +58,7 @@ export default function PageAdmin() {
     <AppShell>
     <div className="p-4 container-fluid" style={{ maxWidth: 1100 }}>
       <div className="d-flex justify-content-between align-items-center mb-4">
-        <h3>🛡️ Administration</h3>
+        <h3>Administration</h3>
       </div>
 
       {erreur && <div className="alert alert-danger">{erreur}</div>}
@@ -91,8 +91,8 @@ export default function PageAdmin() {
                 <td>{m.nom}</td>
                 <td>{m.fournisseur}</td>
                 <td><code>{m.modele}</code></td>
-                <td>{m.est_actif ? "✅" : "❌"}</td>
-                <td>{m.est_fallback ? "✅" : "—"}</td>
+                <td><span className={`badge ${m.est_actif ? "text-bg-success" : "text-bg-secondary"}`}>{m.est_actif ? "Actif" : "Inactif"}</span></td>
+                <td>{m.est_fallback ? <span className="badge text-bg-warning">Fallback</span> : "—"}</td>
               </tr>
             ))}
           </tbody>

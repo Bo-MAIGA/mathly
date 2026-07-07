@@ -2,6 +2,7 @@
 
 import { ChangeEvent, FormEvent, useEffect, useRef, useState } from "react";
 import AppShell from "@/components/AppShell";
+import Icone from "@/components/Icone";
 import RenduMaths from "@/components/RenduMaths";
 import { api, apiStream, Chat, DocumentCours, EtatGamification, Message } from "@/lib/api";
 import { useExigerConnexion } from "@/lib/auth";
@@ -105,7 +106,7 @@ export default function PageChat() {
       (erreur) => {
         setBulles((b) => {
           const copie = [...b];
-          copie[copie.length - 1] = { role: "assistant", contenu: `⚠️ ${erreur}` };
+          copie[copie.length - 1] = { role: "assistant", contenu: `**Erreur :** ${erreur}` };
           return copie;
         });
       },
@@ -126,7 +127,7 @@ export default function PageChat() {
     const fichier = evenement.target.files?.[0];
     if (!fichier) return;
     setUploadEnCours(true);
-    setBulles((b) => [...b, { role: "assistant", contenu: `⏳ Import et indexation de **${fichier.name}**…` }]);
+    setBulles((b) => [...b, { role: "assistant", contenu: `Import et indexation de **${fichier.name}** en cours…` }]);
     try {
       const formData = new FormData();
       formData.append("fichier", fichier);
@@ -139,7 +140,7 @@ export default function PageChat() {
       );
     } catch (err) {
       setBulles((b) => [...b.slice(0, -1),
-        { role: "assistant", contenu: `⚠️ Import échoué : ${(err as Error).message}` }]);
+        { role: "assistant", contenu: `**Import échoué :** ${(err as Error).message}` }]);
     } finally {
       setUploadEnCours(false);
       if (inputFichier.current) inputFichier.current.value = "";
@@ -202,7 +203,7 @@ export default function PageChat() {
                   {chat.titre}
                 </button>
                 <button className="btn btn-sm text-white-50 p-0 ms-1" title="Supprimer"
-                        onClick={() => supprimerChat(chat)}>✕</button>
+                        onClick={() => supprimerChat(chat)}>×</button>
               </div>
             ))}
           </div>
@@ -210,7 +211,7 @@ export default function PageChat() {
           <div className="d-flex gap-2 my-2">
             <span className="badge-gamification">{gamification?.xp_total ?? 0} XP</span>
             <span className="badge-gamification">Niv. {gamification?.niveau ?? 1}</span>
-            <span className="badge-gamification">🔥 {gamification?.streak_jours ?? 0}</span>
+            <span className="badge-gamification d-inline-flex align-items-center gap-1"><Icone nom="flamme" taille={13} /> {gamification?.streak_jours ?? 0}</span>
           </div>
         </aside>
 
@@ -227,13 +228,13 @@ export default function PageChat() {
                 <div className="fs-1 mb-2">∑</div>
                 <p>
                   Posez votre première question de mathématiques.<br />
-                  Formules LaTeX supportées : <code>$x^2 + 1$</code> — 📎 pour joindre un document, 🎤 pour dicter.
+                  Formules LaTeX supportées : <code>$x^2 + 1$</code>. Joignez un document ou dictez votre question.
                 </p>
               </div>
             )}
             {bulles.map((b, i) => (
               <div key={i} className={`bulle bulle-${b.role} d-flex align-items-start gap-2`}>
-                <span className="avatar-icone">{b.role === "user" ? "🧑" : "∑"}</span>
+                <span className="avatar-icone">{b.role === "user" ? <Icone nom="utilisateur" taille={15} /> : "∑"}</span>
                 <div className="flex-grow-1">
                   {b.enCours ? <PointsSaisie /> : <RenduMaths texte={b.contenu} />}
                 </div>
@@ -244,7 +245,7 @@ export default function PageChat() {
           {docJoint && (
             <div className="px-3 pt-2 bg-white border-top">
               <span className="badge text-bg-info d-inline-flex align-items-center gap-2">
-                📎 {docJoint.titre}
+                <Icone nom="trombone" taille={13} /> {docJoint.titre}
                 <button className="btn-close btn-close-white btn-sm" style={{ fontSize: "0.55rem" }}
                         title="Détacher ce document"
                         onClick={() => setDocJoint(null)} />
@@ -258,21 +259,21 @@ export default function PageChat() {
             <button type="button" className="btn btn-outline-secondary"
                     title="Joindre un document (PDF, DOCX, image)"
                     disabled={uploadEnCours} onClick={() => inputFichier.current?.click()}>
-              {uploadEnCours ? "…" : "📎"}
+              {uploadEnCours ? <span className="spinner-border spinner-border-sm" /> : <Icone nom="trombone" taille={18} />}
             </button>
             <input ref={inputFichier} type="file" accept=".pdf,.docx,.png,.jpg,.jpeg" hidden
                    onChange={uploaderDepuisChat} />
             <button type="button" title="Dicter la question (fr)"
                     className={`btn btn-outline-secondary btn-micro ${ecoute ? "ecoute" : ""}`}
                     onClick={basculerVocal}>
-              🎤
+              <Icone nom="micro" taille={18} />
             </button>
             <input className="form-control" autoComplete="off"
-                   placeholder={ecoute ? "🎙️ Parlez…"
+                   placeholder={ecoute ? "Parlez, je vous écoute…"
                      : docJoint ? `Question sur « ${docJoint.titre} »…`
                      : "Pose ta question de maths… (LaTeX supporté)"}
                    value={saisie} onChange={(e) => setSaisie(e.target.value)} />
-            <button className="btn btn-primary px-4" type="submit">Envoyer</button>
+            <button className="btn btn-primary px-4 d-inline-flex align-items-center gap-2" type="submit"><Icone nom="envoyer" taille={16} /> Envoyer</button>
           </form>
         </main>
       </div>

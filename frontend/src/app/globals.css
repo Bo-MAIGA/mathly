@@ -920,3 +920,129 @@ a { transition: color var(--transition-rapide); }
 [data-theme="sombre"] .card:hover { border-color: #33475a; }
 [data-theme="sombre"] .form-control:hover,
 [data-theme="sombre"] .form-select:hover { border-color: #33475a; }
+
+/* ================================================================
+   PLACEMENT & LAYOUT v3 — colonne de lecture, KPIs, Pomodoro rail
+   ================================================================ */
+
+/* Chat : colonne de conversation centree (~860px), comme les meilleurs
+   produits de chat — le texte ne s'etire plus sur toute la largeur */
+#messages {
+  padding-inline: max(var(--esp-4), calc((100% - 860px) / 2));
+}
+
+.zone-chat form,
+.zone-chat > .px-3 {
+  padding-inline: max(var(--esp-3), calc((100% - 860px) / 2)) !important;
+}
+
+/* Pomodoro : bouton du rail (plus de bouton flottant qui masque l'UI) */
+.pomodoro-rail { background: transparent; }
+
+.pomodoro-rail.encours {
+  background: #d64545;
+  color: #fff;
+}
+
+.pomodoro-rail.encours .nav-rail-libelle {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Panneau Pomodoro deplaçable */
+.pomodoro-panneau {
+  position: fixed;
+  width: 280px;
+  z-index: 1080;
+  box-shadow: var(--ombre-survol);
+  animation: apparition 0.18s ease;
+}
+
+.pomodoro-poignee {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.6rem 0.85rem;
+  border-bottom: 1px solid var(--couleur-bordure);
+  font-weight: 700;
+  font-family: var(--font-sora), sans-serif;
+  font-size: 0.9rem;
+  cursor: grab;
+  user-select: none;
+  touch-action: none;
+}
+
+.pomodoro-poignee:active { cursor: grabbing; }
+
+.pomodoro-poignee .indice-glisser {
+  color: var(--couleur-texte-2);
+  letter-spacing: 2px;
+  flex-grow: 1;
+  text-align: center;
+  opacity: 0.6;
+}
+
+/* Anciens styles du bouton flottant desactives */
+.pomodoro-conteneur, .pomodoro-bouton { display: none; }
+
+/* En-tete de page standardise */
+.entete-page { margin-bottom: var(--esp-4); }
+.entete-page h3 { margin-bottom: 0.15rem; }
+.entete-page .sous-titre { color: var(--couleur-texte-2); font-size: 0.9rem; margin: 0; }
+
+/* Cartes KPI editoriales (libelle en petites capitales, chiffre Sora) */
+.kpi {
+  background: var(--couleur-surface);
+  border: 1px solid var(--couleur-bordure);
+  border-radius: var(--rayon-l);
+  padding: 1.1rem 1.3rem;
+  height: 100%;
+  transition: border-color var(--transition-normale), box-shadow var(--transition-normale);
+}
+
+.kpi:hover { border-color: #cdd9e4; box-shadow: var(--ombre-douce); }
+
+.kpi .libelle {
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--couleur-texte-2);
+  margin-bottom: 0.35rem;
+}
+
+.kpi .valeur {
+  font-family: var(--font-sora), sans-serif;
+  font-size: 1.85rem;
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+
+.kpi .contexte { font-size: 0.8rem; color: var(--couleur-texte-2); margin-top: 0.25rem; }
+
+/* En-tete interne des cartes de section */
+.carte-section-titre {
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--couleur-texte-2);
+  margin-bottom: var(--esp-3);
+}
+
+[data-theme="sombre"] .kpi:hover { border-color: #33475a; }
+
+/* Medailles du classement (icones SVG colorees) */
+.rang-medaille { display: inline-flex; justify-content: center; }
+.rang-medaille.or { color: #d4a017; }
+.rang-medaille.argent { color: #8c9bab; }
+.rang-medaille.bronze { color: #ad6f3b; }
+
+/* Icones de badges */
+.badge-carte .emoji { color: var(--couleur-accent); display: flex; justify-content: center; padding: 0.15rem 0; }
+.badge-carte.obtenu .emoji { color: #d4a017; }
+.badge-carte.verrouille .emoji { color: var(--couleur-texte-2); }
+
+/* Icones du rail : dimension stable */
+.nav-rail-icone { flex-shrink: 0; }

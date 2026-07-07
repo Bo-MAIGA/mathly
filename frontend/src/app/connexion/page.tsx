@@ -50,16 +50,16 @@ export default function PageConnexion() {
                 Votre assistant IA de mathématiques, du BEPC au doctorat.
               </p>
               <ul className="list-unstyled">
-                <li>🎓 6 modes pédagogiques adaptés</li>
-                <li>📚 Discutez avec vos cours (PDF, images)</li>
-                <li>🗂️ Flashcards, quiz et devoirs générés</li>
-                <li>⚡ XP, niveaux et classement</li>
+                <li>6 modes pédagogiques adaptés</li>
+                <li>Discutez avec vos cours (PDF, images)</li>
+                <li>Flashcards, quiz et devoirs générés</li>
+                <li>XP, niveaux et classement</li>
               </ul>
             </div>
           </div>
           <div className="col-md-7 bg-white">
             <div className="p-4 p-lg-5">
-              <h4 className="fw-bold mb-1">Bon retour 👋</h4>
+              <h4 className="fw-bold mb-1">Bon retour</h4>
               <p className="text-muted mb-4">Connectez-vous pour continuer votre progression.</p>
               {erreur && <div className="alert alert-danger py-2">{erreur}</div>}
               <form onSubmit={soumettre}>

@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Chart from "chart.js/auto";
 import AppShell from "@/components/AppShell";
+import Icone from "@/components/Icone";
 import { api, EntreeClassement, EtatGamification } from "@/lib/api";
 import { useExigerConnexion } from "@/lib/auth";
 
@@ -17,11 +18,11 @@ interface DonneesAnalytics {
 }
 
 const COULEURS_GRAPHES = ["#2e86ab", "#f6ae2d", "#33658a", "#86bbd8", "#758e4f", "#f26419"];
-const EMOJIS_BADGES: Record<string, string> = {
-  premier_pas: "👣", curieux: "🔍", assidu: "📈", marathonien: "🏃",
-  streak_3: "🔥", streak_7: "⚡", streak_30: "🌟", niveau_5: "🎖️",
-  niveau_10: "👑", calculateur: "🧮", traceur: "📐", archiviste: "📚",
-  chercheur: "🔬", polyvalent: "🎯", pedagogue: "🎓", noctambule: "🦉",
+const ICONES_BADGES: Record<string, string> = {
+  premier_pas: "pas", curieux: "loupe", assidu: "tendance", marathonien: "eclair",
+  streak_3: "flamme", streak_7: "eclair", streak_30: "etoile", niveau_5: "medaille",
+  niveau_10: "couronne", calculateur: "calculatrice", traceur: "crayon", archiviste: "bibliotheque",
+  chercheur: "loupe", polyvalent: "cible", pedagogue: "diplome", noctambule: "lune",
 };
 
 export default function PageDashboard() {
@@ -59,23 +60,33 @@ export default function PageDashboard() {
           labels: donnees.activite_30j.map((a) => a.jour.slice(5)),
           datasets: [{
             label: "Messages", data: donnees.activite_30j.map((a) => a.messages),
-            borderColor: "#2e86ab", backgroundColor: "rgba(46,134,171,0.12)",
-            tension: 0.35, fill: true, pointRadius: 2,
+            borderColor: "#2e86ab", backgroundColor: "rgba(46,134,171,0.10)",
+            tension: 0.35, fill: true, pointRadius: 0, pointHitRadius: 12, borderWidth: 2,
           }],
         },
-        options: { plugins: { legend: { display: false } } },
+        options: {
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { grid: { display: false }, ticks: { maxTicksLimit: 8, font: { size: 11 } } },
+            y: { border: { display: false }, ticks: { maxTicksLimit: 5, font: { size: 11 } },
+                 grid: { color: "rgba(120,140,160,0.12)" } },
+          },
+        },
       }));
     }
     const optionsDonut = {
-      plugins: { legend: { position: "bottom" as const, labels: { boxWidth: 12, font: { size: 11 } } } },
-      cutout: "62%",
+      maintainAspectRatio: false,
+      plugins: { legend: { position: "right" as const, labels: { boxWidth: 10, font: { size: 11 } } } },
+      cutout: "68%",
     };
     if (refAgents.current) {
       graphes.push(new Chart(refAgents.current, {
         type: "doughnut",
         data: {
           labels: Object.keys(donnees.par_agent),
-          datasets: [{ data: Object.values(donnees.par_agent), backgroundColor: COULEURS_GRAPHES }],
+          datasets: [{ data: Object.values(donnees.par_agent),
+                       backgroundColor: COULEURS_GRAPHES, borderWidth: 0 }],
         },
         options: optionsDonut,
       }));
@@ -85,7 +96,8 @@ export default function PageDashboard() {
         type: "doughnut",
         data: {
           labels: Object.keys(donnees.par_mode),
-          datasets: [{ data: Object.values(donnees.par_mode), backgroundColor: COULEURS_GRAPHES }],
+          datasets: [{ data: Object.values(donnees.par_mode),
+                       backgroundColor: COULEURS_GRAPHES, borderWidth: 0 }],
         },
         options: optionsDonut,
       }));
@@ -96,85 +108,119 @@ export default function PageDashboard() {
   if (!donnees || !gamification) return null;
 
   const badgesObtenus = new Set(Array.isArray(gamification.badges) ? gamification.badges : []);
-
-  const tuiles: [string, string, string | number][] = [
-    ["💬", "Messages (30 j)", donnees.activite_30j.reduce((s, a) => s + a.messages, 0)],
-    ["⚡", "XP total", gamification.xp_total],
-    ["🔥", "Streak", `${gamification.streak_jours} j`],
-    ["🏅", "Badges", `${badgesObtenus.size} / ${Object.keys(catalogueBadges).length || 16}`],
-  ];
+  const messages30j = donnees.activite_30j.reduce((somme, a) => somme + a.messages, 0);
+  const heures = Math.floor(donnees.minutes_etude_total / 60);
+  const minutes = donnees.minutes_etude_total % 60;
 
   return (
     <AppShell>
-      <div className="p-4 container" style={{ maxWidth: 1150 }}>
-        <h3 className="mb-4 fw-bold">📊 Mon dashboard</h3>
+      <div className="p-4 container-fluid" style={{ maxWidth: 1200 }}>
+        <div className="entete-page">
+          <h3>Statistiques</h3>
+          <p className="sous-titre">Votre activité et votre progression sur les 30 derniers jours.</p>
+        </div>
 
-        {/* Carte de niveau + progression */}
-        <div className="carte-niveau mb-4">
-          <div className="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
-            <div>
-              <div className="fs-4 fw-bold">
-                Niveau {gamification.niveau} — {gamification.nom_niveau}
-              </div>
-              <div className="opacity-75 small">
-                {gamification.seuil_suivant != null
-                  ? `${gamification.xp_total} XP — plus que ${gamification.seuil_suivant - gamification.xp_total} XP pour le niveau ${gamification.niveau + 1}`
-                  : `${gamification.xp_total} XP — niveau maximum atteint 👑`}
-              </div>
+        {/* Rangee KPI */}
+        <div className="row g-3 mb-4">
+          <div className="col-6 col-lg-3">
+            <div className="kpi">
+              <div className="libelle">Messages · 30 j</div>
+              <div className="valeur">{messages30j}</div>
+              <div className="contexte">questions posées à l&apos;IA</div>
             </div>
-            <div className="fs-2 fw-bold">{gamification.progression_pct}%</div>
           </div>
-          <div className="progress">
-            <div className="progress-bar" style={{ width: `${gamification.progression_pct}%` }} />
+          <div className="col-6 col-lg-3">
+            <div className="kpi">
+              <div className="libelle">XP total</div>
+              <div className="valeur">{gamification.xp_total.toLocaleString("fr-FR")}</div>
+              <div className="contexte">{gamification.nom_niveau} · niveau {gamification.niveau}</div>
+            </div>
+          </div>
+          <div className="col-6 col-lg-3">
+            <div className="kpi">
+              <div className="libelle">Série en cours</div>
+              <div className="valeur">{gamification.streak_jours} j</div>
+              <div className="contexte">jours consécutifs d&apos;activité</div>
+            </div>
+          </div>
+          <div className="col-6 col-lg-3">
+            <div className="kpi">
+              <div className="libelle">Temps d&apos;étude</div>
+              <div className="valeur">{heures > 0 ? `${heures} h ${minutes} m` : `${minutes} m`}</div>
+              <div className="contexte">mesuré, onglet actif</div>
+            </div>
           </div>
         </div>
 
-        {/* Tuiles */}
+        {/* Activite + progression */}
         <div className="row g-3 mb-4">
-          {tuiles.map(([icone, titre, valeur]) => (
-            <div className="col-6 col-md-3" key={titre}>
-              <div className="tuile-stat d-flex align-items-center gap-3">
-                <div className="icone">{icone}</div>
-                <div>
-                  <div className="valeur">{valeur}</div>
-                  <div className="text-muted small">{titre}</div>
+          <div className="col-lg-8">
+            <div className="card p-3 h-100">
+              <div className="carte-section-titre">Activité — messages par jour</div>
+              <div style={{ height: 260 }}><canvas ref={refActivite} /></div>
+            </div>
+          </div>
+          <div className="col-lg-4">
+            <div className="card p-3 h-100 d-flex flex-column">
+              <div className="carte-section-titre">Progression</div>
+              <div className="d-flex align-items-baseline justify-content-between mb-1">
+                <span className="fw-bold fs-5">Niveau {gamification.niveau}</span>
+                <span className="text-muted small">{gamification.nom_niveau}</span>
+              </div>
+              <div className="progress mb-2" style={{ height: 8 }}>
+                <div className="progress-bar"
+                     style={{ width: `${gamification.progression_pct}%`, background: "var(--couleur-accent)" }} />
+              </div>
+              <p className="text-muted small mb-4">
+                {gamification.seuil_suivant != null
+                  ? `${(gamification.seuil_suivant - gamification.xp_total).toLocaleString("fr-FR")} XP avant le niveau ${gamification.niveau + 1}`
+                  : "Niveau maximum atteint"}
+              </p>
+              <div className="mt-auto">
+                <div className="d-flex justify-content-between border-top pt-2 small">
+                  <span className="text-muted">Badges obtenus</span>
+                  <span className="fw-semibold">{badgesObtenus.size} / {Object.keys(catalogueBadges).length || 16}</span>
+                </div>
+                <div className="d-flex justify-content-between border-top pt-2 mt-2 small">
+                  <span className="text-muted">Prochain palier</span>
+                  <span className="fw-semibold">
+                    {gamification.seuil_suivant != null
+                      ? `${gamification.seuil_suivant.toLocaleString("fr-FR")} XP`
+                      : "—"}
+                  </span>
                 </div>
               </div>
             </div>
-          ))}
+          </div>
         </div>
 
-        {/* Graphiques */}
-        <div className="row g-4 mb-4">
-          <div className="col-lg-6">
-            <div className="card p-3 h-100">
-              <h6 className="fw-bold mb-3">Activité (30 jours)</h6>
-              <canvas ref={refActivite} />
+        {/* Repartitions */}
+        <div className="row g-3 mb-4">
+          <div className="col-md-6">
+            <div className="card p-3">
+              <div className="carte-section-titre">Répartition par agent</div>
+              <div style={{ height: 190 }}><canvas ref={refAgents} /></div>
             </div>
           </div>
-          <div className="col-lg-3 col-md-6">
-            <div className="card p-3 h-100">
-              <h6 className="fw-bold mb-3">Par agent</h6>
-              <canvas ref={refAgents} />
-            </div>
-          </div>
-          <div className="col-lg-3 col-md-6">
-            <div className="card p-3 h-100">
-              <h6 className="fw-bold mb-3">Par mode</h6>
-              <canvas ref={refModes} />
+          <div className="col-md-6">
+            <div className="card p-3">
+              <div className="carte-section-titre">Répartition par mode</div>
+              <div style={{ height: 190 }}><canvas ref={refModes} /></div>
             </div>
           </div>
         </div>
 
-        <div className="row g-4">
-          {/* Classement */}
-          <div className="col-lg-6">
+        {/* Classement + badges */}
+        <div className="row g-3">
+          <div className="col-lg-7">
             <div className="card p-3 h-100">
-              <h6 className="fw-bold mb-3">🏆 Classement TOP 10</h6>
+              <div className="carte-section-titre">Classement — top 10</div>
               {classement.map((entree, index) => (
                 <div key={index} className={`ligne-classement ${entree.est_moi ? "moi" : ""}`}>
                   {index < 3
-                    ? <span className="rang-medaille">{["🥇", "🥈", "🥉"][index]}</span>
+                    ? <span className={`rang-medaille ${["or", "argent", "bronze"][index]}`}>
+                        <Icone nom="medaille" taille={20} />
+                      </span>
                     : <span className="rang-numero">{index + 1}</span>}
                   <span className="avatar-initiales"
                         style={{ background: COULEURS_GRAPHES[index % COULEURS_GRAPHES.length] }}>
@@ -182,29 +228,30 @@ export default function PageDashboard() {
                   </span>
                   <div className="flex-grow-1">
                     <div className="fw-semibold">
-                      {entree.nom} {entree.est_moi && <span className="badge text-bg-info ms-1">moi</span>}
+                      {entree.nom} {entree.est_moi && <span className="badge text-bg-info ms-1">vous</span>}
                     </div>
                     <div className="text-muted small">
-                      Niv. {entree.niveau}{entree.nom_niveau ? ` — ${entree.nom_niveau}` : ""}
+                      Niveau {entree.niveau}{entree.nom_niveau ? ` · ${entree.nom_niveau}` : ""}
                     </div>
                   </div>
-                  <div className="fw-bold">{entree.xp_total} XP</div>
+                  <div className="fw-bold">{entree.xp_total.toLocaleString("fr-FR")} XP</div>
                 </div>
               ))}
               {classement.length === 0 && <p className="text-muted small mb-0">Pas encore de classement.</p>}
             </div>
           </div>
 
-          {/* Badges */}
-          <div className="col-lg-6">
+          <div className="col-lg-5">
             <div className="card p-3 h-100">
-              <h6 className="fw-bold mb-3">🏅 Badges ({badgesObtenus.size}/{Object.keys(catalogueBadges).length})</h6>
+              <div className="carte-section-titre">
+                Badges — {badgesObtenus.size} / {Object.keys(catalogueBadges).length}
+              </div>
               <div className="row g-2">
                 {Object.entries(catalogueBadges).map(([cle, description]) => (
                   <div className="col-3" key={cle}>
                     <div className={`badge-carte ${badgesObtenus.has(cle) ? "obtenu" : "verrouille"}`}
                          title={description}>
-                      <div className="emoji">{EMOJIS_BADGES[cle] ?? "🏅"}</div>
+                      <div className="emoji"><Icone nom={ICONES_BADGES[cle] ?? "medaille"} taille={22} epaisseur={1.8} /></div>
                       <div className="nom text-truncate">{cle.replace(/_/g, " ")}</div>
                     </div>
                   </div>
@@ -219,5 +266,5 @@ export default function PageDashboard() {
 }
 
 function initiales(nom: string): string {
-  return nom.split(/\s+/).map((m) => m[0]).join("").slice(0, 2).toUpperCase();
+  return nom.split(/\s+/).map((mot) => mot[0]).join("").slice(0, 2).toUpperCase();
 }
