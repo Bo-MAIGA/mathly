@@ -11,6 +11,8 @@ Chat pédagogique adaptatif · Studio de révision (résumés, flashcards, quiz,
 ![Next.js](https://img.shields.io/badge/Next.js-14-000000?logo=nextdotjs&logoColor=white)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-15-4169E1?logo=postgresql&logoColor=white)
+![CI](https://github.com/Bo-MAIGA/mathly/actions/workflows/ci.yml/badge.svg)
+![Tests](https://img.shields.io/badge/tests-48%20passants-brightgreen)
 ![License](https://img.shields.io/badge/licence-MIT-green)
 
 </div>
@@ -115,6 +117,13 @@ frontend/src/
 └── lib/                       client API (fetch + SSE) · auth · thème
 evals/                         Benchmarks (GSM8K, MATH, custom) · juge SymPy + LLM
 ```
+
+## Tests & intégration continue
+
+```bash
+cd backend && python -m pytest tests/ -v     # 48 tests : securite, API, gamification, SymPy, parseur LLM, metriques
+```
+Chaque push déclenche la CI GitHub Actions : suite pytest + build TypeScript strict du frontend.
 
 ## Évaluation du pipeline
 

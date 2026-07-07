@@ -1,0 +1,40 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  tests-backend:
+    name: Tests backend (pytest)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - name: Dependances de test
+        run: >
+          pip install fastapi sqlalchemy "pydantic[email]" pydantic-settings
+          bcrypt "python-jose[cryptography]" httpx sympy pytest
+      - name: Suite de tests
+        run: python -m pytest backend/tests/ -v
+
+  build-frontend:
+    name: Build frontend (Next.js + TypeScript)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Installation
+        working-directory: frontend
+        run: npm ci
+      - name: Build (verifie types + lint)
+        working-directory: frontend
+        run: npm run build

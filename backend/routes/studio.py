@@ -13,6 +13,7 @@ from models import Document, Flashcard, QuizQuestion, Utilisateur
 from services import rag_service
 from services.gamification_service import attribuer_xp
 from services.llm_service import generer_reponse
+from utils.json_llm import extraire_tableau_json as _extraire_json
 
 router = APIRouter(prefix="/api/studio", tags=["studio"])
 
@@ -46,27 +47,6 @@ def _texte_document(document: Document) -> str:
     return texte[:LIMITE_TEXTE]
 
 
-def _extraire_json(texte: str):
-    """Extrait le premier tableau JSON d'une reponse LLM.
-
-    Tolere les blocs ```json et surtout le LaTeX : les commandes comme \\frac ou
-    \\sqrt produisent des sequences d'echappement invalides en JSON strict —
-    c'etait la cause des quiz/flashcards qui echouaient systematiquement."""
-    texte = re.sub(r"```(?:json)?", "", texte).strip("` \n")
-    debut = texte.find("[")
-    fin = texte.rfind("]")
-    if debut == -1 or fin == -1:
-        raise ValueError("Pas de tableau JSON dans la reponse")
-    brut = texte[debut:fin + 1]
-    try:
-        return json.loads(brut)
-    except json.JSONDecodeError:
-        # La reponse contient des antislashs LaTeX non echappes. On ne peut pas
-        # se limiter aux echappements invalides : \frac, \neq, \times passent
-        # pour \f, \n, \t (valides) et seraient silencieusement corrompus.
-        # On double donc TOUS les antislashs sauf devant une quote.
-        repare = re.sub(r'\\(?!")', r"\\\\", brut)
-        return json.loads(repare)
 
 
 async def _generer(prompt: str, niveau: str) -> str:
