@@ -32,21 +32,22 @@ _MODELES_EMBEDDING_CANDIDATS = [
 _modele_embedding_valide: str | None = None
 
 
-def _embed(textes: list[str]) -> list[list[float]]:
-    global _modele_embedding_valide
-    genai.configure(api_key=settings.google_api_key)
+TAILLE_LOT_EMBEDDING = 90  # l'API Google limite a 100 textes par requete
 
+
+def _resoudre_modele_embedding(echantillon: list[str]) -> str:
+    """Trouve le premier modele d'embedding accessible avec cette cle API."""
+    global _modele_embedding_valide
     if _modele_embedding_valide:
-        resultat = genai.embed_content(model=_modele_embedding_valide, content=textes)
-        return resultat["embedding"]
+        return _modele_embedding_valide
 
     derniere_erreur: Exception | None = None
     for modele in dict.fromkeys(_MODELES_EMBEDDING_CANDIDATS):  # dedoublonne en gardant l'ordre
         try:
-            resultat = genai.embed_content(model=modele, content=textes)
+            genai.embed_content(model=modele, content=echantillon[:1])
             _modele_embedding_valide = modele
             logger.info("Modele d'embedding retenu : %s", modele)
-            return resultat["embedding"]
+            return modele
         except Exception as exc:
             logger.warning("Modele d'embedding %s indisponible : %s", modele, exc)
             derniere_erreur = exc
@@ -56,6 +57,25 @@ def _embed(textes: list[str]) -> list[list[float]]:
         f"(essaye : {list(dict.fromkeys(_MODELES_EMBEDDING_CANDIDATS))}). "
         f"Derniere erreur : {derniere_erreur}"
     )
+
+
+def _embed(textes: list[str]) -> list[list[float]]:
+    genai.configure(api_key=settings.google_api_key)
+    modele = _resoudre_modele_embedding(textes)
+
+    # Lots de 90 : un gros document (>100 chunks) depasserait la limite API
+    embeddings: list[list[float]] = []
+    for debut in range(0, len(textes), TAILLE_LOT_EMBEDDING):
+        lot = textes[debut:debut + TAILLE_LOT_EMBEDDING]
+        resultat = genai.embed_content(model=modele, content=lot)
+        brut = resultat["embedding"]
+        # content=liste renvoie une liste d'embeddings ; content=1 element peut
+        # renvoyer un embedding simple selon la version du SDK
+        if brut and isinstance(brut[0], float):
+            embeddings.append(brut)  # type: ignore[arg-type]
+        else:
+            embeddings.extend(brut)
+    return embeddings
 
 
 def _decouper(texte: str, taille: int = 1000, chevauchement: int = 150) -> list[str]:

@@ -37,6 +37,22 @@ for module in (auth, chats, messages, calcul, documents, gamification,
     app.include_router(module.router)
 
 
+@app.on_event("startup")
+def prechauffer_rag():
+    """Initialise ChromaDB en arriere-plan pour que le premier message
+    avec recherche RAG ne paie pas la latence de demarrage."""
+    import threading
+
+    def _init():
+        try:
+            from services import rag_service
+            rag_service._collection()
+        except Exception:
+            pass
+
+    threading.Thread(target=_init, daemon=True).start()
+
+
 @app.get("/api/sante")
 def sante():
     return {"statut": "ok", "version": "3.0.0"}

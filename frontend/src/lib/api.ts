@@ -94,11 +94,18 @@ export async function api<T>(chemin: string, options: RequestInit = {}): Promise
   return reponse.json();
 }
 
+export interface FinStream {
+  modele: string;
+  latence_ms: number;
+  titre_chat?: string;
+  gamification: EtatGamification;
+}
+
 export async function apiStream(
   chemin: string,
   corps: unknown,
   surChunk: (texte: string) => void,
-  surFin: (donnees: { modele: string; latence_ms: number; gamification: EtatGamification }) => void,
+  surFin: (donnees: FinStream) => void,
   surErreur: (message: string) => void,
 ): Promise<void> {
   let reponse: Response;

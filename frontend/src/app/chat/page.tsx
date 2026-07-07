@@ -3,7 +3,7 @@
 import { ChangeEvent, FormEvent, useEffect, useRef, useState } from "react";
 import AppShell from "@/components/AppShell";
 import RenduMaths from "@/components/RenduMaths";
-import { api, apiStream, Chat, EtatGamification, Message } from "@/lib/api";
+import { api, apiStream, Chat, DocumentCours, EtatGamification, Message } from "@/lib/api";
 import { useExigerConnexion } from "@/lib/auth";
 
 const MODES: Record<string, string> = {
@@ -33,8 +33,10 @@ export default function PageChat() {
   const [gamification, setGamification] = useState<EtatGamification | null>(null);
   const [ecoute, setEcoute] = useState(false);
   const [uploadEnCours, setUploadEnCours] = useState(false);
+  const [docJoint, setDocJoint] = useState<{ id: number; titre: string } | null>(null);
   const zoneMessages = useRef<HTMLDivElement>(null);
   const inputFichier = useRef<HTMLInputElement>(null);
+  const chatActifRef = useRef<Chat | null>(null);
 
   useEffect(() => {
     api<Chat[]>("/api/chats").then(setChats).catch(() => {});
@@ -45,6 +47,8 @@ export default function PageChat() {
     if (zoneMessages.current) zoneMessages.current.scrollTop = 1e9;
   }, [bulles]);
 
+  useEffect(() => { chatActifRef.current = chatActif; }, [chatActif]);
+
   async function nouveauChat(): Promise<Chat> {
     const chat = await api<Chat>("/api/chats", {
       method: "POST",
@@ -52,7 +56,9 @@ export default function PageChat() {
     });
     setChats((c) => [chat, ...c]);
     setChatActif(chat);
+    chatActifRef.current = chat;
     setBulles([]);
+    setDocJoint(null);
     return chat;
   }
 
@@ -60,6 +66,7 @@ export default function PageChat() {
     setChatActif(chat);
     setMode(chat.mode_pedagogique);
     setAgent(chat.agent_specialise);
+    setDocJoint(null);
     const messages = await api<Message[]>(`/api/chats/${chat.id}/messages`);
     setBulles(messages.map((m) => ({ role: m.role, contenu: m.contenu })));
   }
@@ -68,22 +75,18 @@ export default function PageChat() {
     if (!confirm(`Supprimer « ${chat.titre} » ?`)) return;
     await api(`/api/chats/${chat.id}`, { method: "DELETE" });
     setChats((c) => c.filter((x) => x.id !== chat.id));
-    if (chatActif?.id === chat.id) { setChatActif(null); setBulles([]); }
+    if (chatActifRef.current?.id === chat.id) { setChatActif(null); setBulles([]); }
   }
 
-  async function envoyer(evenement: FormEvent) {
-    evenement.preventDefault();
-    const contenu = saisie.trim();
-    if (!contenu) return;
-
-    const chat = chatActif ?? (await nouveauChat());
-    setSaisie("");
+  /** Coeur de l'envoi : streame la reponse, met a jour titre + gamification. */
+  async function envoyerContenu(contenu: string, documentId?: number) {
+    const chat = chatActifRef.current ?? (await nouveauChat());
     setBulles((b) => [...b, { role: "user", contenu }, { role: "assistant", contenu: "", enCours: true }]);
 
     let texteComplet = "";
     await apiStream(
       `/api/chats/${chat.id}/messages/stream`,
-      { contenu },
+      { contenu, document_id: documentId ?? null },
       (chunk) => {
         texteComplet += chunk;
         setBulles((b) => {
@@ -92,7 +95,13 @@ export default function PageChat() {
           return copie;
         });
       },
-      (fin) => setGamification(fin.gamification),
+      (fin) => {
+        setGamification(fin.gamification);
+        if (fin.titre_chat) {
+          setChats((liste) => liste.map((c) => (c.id === chat.id ? { ...c, titre: fin.titre_chat! } : c)));
+          setChatActif((c) => (c && c.id === chat.id ? { ...c, titre: fin.titre_chat! } : c));
+        }
+      },
       (erreur) => {
         setBulles((b) => {
           const copie = [...b];
@@ -103,22 +112,34 @@ export default function PageChat() {
     );
   }
 
-  /** Upload d'un document directement depuis le chat : indexe pour le RAG,
-      puis la question suivante peut porter dessus. */
+  async function envoyer(evenement: FormEvent) {
+    evenement.preventDefault();
+    const contenu = saisie.trim();
+    if (!contenu) return;
+    setSaisie("");
+    await envoyerContenu(contenu, docJoint?.id);
+  }
+
+  /** Upload depuis le chat : indexe le document, le rattache a la conversation
+      et demande immediatement a l'IA de le presenter — la discussion demarre seule. */
   async function uploaderDepuisChat(evenement: ChangeEvent<HTMLInputElement>) {
     const fichier = evenement.target.files?.[0];
     if (!fichier) return;
     setUploadEnCours(true);
+    setBulles((b) => [...b, { role: "assistant", contenu: `⏳ Import et indexation de **${fichier.name}**…` }]);
     try {
       const formData = new FormData();
       formData.append("fichier", fichier);
-      await api("/api/documents", { method: "POST", body: formData });
-      setBulles((b) => [...b, {
-        role: "assistant",
-        contenu: `📎 **${fichier.name}** importé et indexé. Vous pouvez maintenant poser des questions dessus.`,
-      }]);
+      const doc = await api<DocumentCours>("/api/documents", { method: "POST", body: formData });
+      setDocJoint({ id: doc.id, titre: doc.titre });
+      setBulles((b) => b.slice(0, -1)); // retire le message d'attente
+      await envoyerContenu(
+        `Je viens d'importer le document « ${doc.titre} ». Présente brièvement son contenu (plan, notions abordées), puis propose-moi 3 questions que je pourrais te poser dessus.`,
+        doc.id,
+      );
     } catch (err) {
-      setBulles((b) => [...b, { role: "assistant", contenu: `⚠️ Import échoué : ${(err as Error).message}` }]);
+      setBulles((b) => [...b.slice(0, -1),
+        { role: "assistant", contenu: `⚠️ Import échoué : ${(err as Error).message}` }]);
     } finally {
       setUploadEnCours(false);
       if (inputFichier.current) inputFichier.current.value = "";
@@ -220,8 +241,22 @@ export default function PageChat() {
             ))}
           </div>
 
-          <form className="d-flex gap-2 p-3 border-top bg-white align-items-center" onSubmit={envoyer}>
-            <button type="button" className="btn btn-outline-secondary" title="Joindre un document (PDF, DOCX, image)"
+          {docJoint && (
+            <div className="px-3 pt-2 bg-white border-top">
+              <span className="badge text-bg-info d-inline-flex align-items-center gap-2">
+                📎 {docJoint.titre}
+                <button className="btn-close btn-close-white btn-sm" style={{ fontSize: "0.55rem" }}
+                        title="Détacher ce document"
+                        onClick={() => setDocJoint(null)} />
+              </span>
+              <span className="text-muted small ms-2">Les questions portent sur ce document.</span>
+            </div>
+          )}
+
+          <form className={`d-flex gap-2 p-3 bg-white align-items-center ${docJoint ? "" : "border-top"}`}
+                onSubmit={envoyer}>
+            <button type="button" className="btn btn-outline-secondary"
+                    title="Joindre un document (PDF, DOCX, image)"
                     disabled={uploadEnCours} onClick={() => inputFichier.current?.click()}>
               {uploadEnCours ? "…" : "📎"}
             </button>
@@ -233,7 +268,9 @@ export default function PageChat() {
               🎤
             </button>
             <input className="form-control" autoComplete="off"
-                   placeholder={ecoute ? "🎙️ Parlez…" : "Pose ta question de maths… (LaTeX supporté)"}
+                   placeholder={ecoute ? "🎙️ Parlez…"
+                     : docJoint ? `Question sur « ${docJoint.titre} »…`
+                     : "Pose ta question de maths… (LaTeX supporté)"}
                    value={saisie} onChange={(e) => setSaisie(e.target.value)} />
             <button className="btn btn-primary px-4" type="submit">Envoyer</button>
           </form>

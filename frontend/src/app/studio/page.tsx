@@ -208,11 +208,20 @@ export default function PageStudio() {
               {erreur && <div className="alert alert-danger">{erreur}</div>}
 
               <button className="btn btn-primary mb-3" disabled={enCours} onClick={() => generer(onglet)}>
-                {enCours ? "Génération en cours…" : `Générer ${ONGLETS.find(([v]) => v === onglet)?.[1]}`}
-                <span className="badge text-bg-light ms-2">
-                  +{{ resume: 10, flashcards: 15, quiz: 15, devoir: 25 }[onglet]} XP
-                </span>
+                {enCours ? (
+                  <><span className="spinner-border spinner-border-sm me-2" />Génération en cours…</>
+                ) : (
+                  <>Générer {ONGLETS.find(([v]) => v === onglet)?.[1]}
+                    <span className="badge text-bg-light ms-2">
+                      +{{ resume: 10, flashcards: 15, quiz: 15, devoir: 25 }[onglet]} XP
+                    </span></>
+                )}
               </button>
+              {enCours && (
+                <p className="text-muted small">
+                  L&apos;IA lit le document et rédige — cela peut prendre 30 à 60 secondes.
+                </p>
+              )}
 
               {onglet === "resume" && resume && (
                 <div className="card p-4"><RenduMaths texte={resume} /></div>

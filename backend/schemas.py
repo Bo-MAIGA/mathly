@@ -70,6 +70,9 @@ class ChatOut(BaseModel):
 
 class MessageCreate(BaseModel):
     contenu: str = Field(min_length=1)
+    # Document explicitement joint a ce message : son contenu est injecte
+    # dans le contexte de l'IA de maniere garantie (pas de recherche aleatoire).
+    document_id: int | None = None
 
 
 class MessageOut(BaseModel):
