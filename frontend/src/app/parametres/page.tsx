@@ -4,6 +4,7 @@ import { FormEvent, useEffect, useState } from "react";
 import AppShell from "@/components/AppShell";
 import { api } from "@/lib/api";
 import { useExigerConnexion } from "@/lib/auth";
+import { appliquerTheme, Theme } from "@/lib/theme";
 
 interface Parametre {
   theme: string;
@@ -40,7 +41,10 @@ export default function PageParametres() {
         <form onSubmit={enregistrer}>
           <label className="form-label">Thème</label>
           <select className="form-select mb-3" value={parametre.theme}
-                  onChange={(e) => setParametre({ ...parametre, theme: e.target.value })}>
+                  onChange={(e) => {
+                    setParametre({ ...parametre, theme: e.target.value });
+                    appliquerTheme(e.target.value as Theme); // applique immediatement
+                  }}>
             <option value="clair">Clair</option>
             <option value="sombre">Sombre</option>
           </select>

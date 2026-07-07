@@ -6,8 +6,14 @@ from sqlalchemy.orm import Session as DbSession
 
 from models import Gamification, Message
 
-# Seuils d'XP des 10 niveaux
-SEUILS_NIVEAUX = [0, 100, 300, 600, 1000, 1500, 2500, 4000, 6000, 9000]
+# Seuils d'XP des 10 niveaux — courbe quasi exponentielle : chaque niveau
+# demande nettement plus d'efforts que le precedent.
+SEUILS_NIVEAUX = [0, 100, 300, 700, 1400, 2500, 4300, 7000, 11000, 17000]
+
+NOMS_NIVEAUX = [
+    "Novice", "Apprenti", "Initié", "Confirmé", "Avancé",
+    "Expert", "Maître", "Grand Maître", "Virtuose", "Légende",
+]
 
 XP_PAR_MESSAGE = 10
 XP_PAR_CALCUL = 5
@@ -108,6 +114,30 @@ def attribuer_xp(db: DbSession, utilisateur_id: int, xp: int = XP_PAR_MESSAGE) -
         "niveau": gam.niveau,
         "streak_jours": gam.streak_jours,
         "nouveaux_badges": nouveaux_badges,
+    }
+
+
+def etat_complet(db: DbSession, utilisateur_id: int) -> dict:
+    """Etat de gamification enrichi : progression vers le niveau suivant, badges."""
+    gam = obtenir_ou_creer(db, utilisateur_id)
+    niveau = gam.niveau
+    seuil_actuel = SEUILS_NIVEAUX[niveau - 1]
+    seuil_suivant = SEUILS_NIVEAUX[niveau] if niveau < len(SEUILS_NIVEAUX) else None
+    if seuil_suivant is not None:
+        progression_pct = round(
+            100 * (gam.xp_total - seuil_actuel) / (seuil_suivant - seuil_actuel)
+        )
+    else:
+        progression_pct = 100
+    return {
+        "xp_total": gam.xp_total,
+        "niveau": niveau,
+        "nom_niveau": NOMS_NIVEAUX[niveau - 1],
+        "streak_jours": gam.streak_jours,
+        "badges": json.loads(gam.badges or "[]"),
+        "seuil_actuel": seuil_actuel,
+        "seuil_suivant": seuil_suivant,
+        "progression_pct": max(0, min(100, progression_pct)),
     }
 
 

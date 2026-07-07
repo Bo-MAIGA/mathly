@@ -13,6 +13,25 @@ from services.gamification_service import obtenir_ou_creer
 router = APIRouter(prefix="/api/analytics", tags=["analytics"])
 
 
+@router.post("/heartbeat")
+def heartbeat(db: DbSession = Depends(get_db),
+              utilisateur: Utilisateur = Depends(utilisateur_courant)):
+    """Appele chaque minute par le frontend quand l'onglet est actif :
+    incremente le temps d'etude reel du jour (table sessions_etude)."""
+    aujourd_hui = datetime.utcnow().date()
+    session = (db.query(SessionEtude)
+               .filter(SessionEtude.utilisateur_id == utilisateur.id,
+                       func.date(SessionEtude.date_session) == aujourd_hui)
+               .first())
+    if session is None:
+        session = SessionEtude(utilisateur_id=utilisateur.id, sujet="etude",
+                               duree_minutes=0)
+        db.add(session)
+    session.duree_minutes += 1
+    db.commit()
+    return {"minutes_aujourdhui": session.duree_minutes}
+
+
 @router.get("/moi")
 def mon_dashboard(db: DbSession = Depends(get_db),
                   utilisateur: Utilisateur = Depends(utilisateur_courant)):

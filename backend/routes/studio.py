@@ -46,13 +46,26 @@ def _texte_document(document: Document) -> str:
 
 
 def _extraire_json(texte: str):
-    """Extrait le premier tableau JSON d'une reponse LLM (tolere les blocs ```json)."""
+    """Extrait le premier tableau JSON d'une reponse LLM.
+
+    Tolere les blocs ```json et surtout le LaTeX : les commandes comme \\frac ou
+    \\sqrt produisent des sequences d'echappement invalides en JSON strict —
+    c'etait la cause des quiz/flashcards qui echouaient systematiquement."""
     texte = re.sub(r"```(?:json)?", "", texte).strip("` \n")
     debut = texte.find("[")
     fin = texte.rfind("]")
     if debut == -1 or fin == -1:
         raise ValueError("Pas de tableau JSON dans la reponse")
-    return json.loads(texte[debut:fin + 1])
+    brut = texte[debut:fin + 1]
+    try:
+        return json.loads(brut)
+    except json.JSONDecodeError:
+        # La reponse contient des antislashs LaTeX non echappes. On ne peut pas
+        # se limiter aux echappements invalides : \frac, \neq, \times passent
+        # pour \f, \n, \t (valides) et seraient silencieusement corrompus.
+        # On double donc TOUS les antislashs sauf devant une quote.
+        repare = re.sub(r'\\(?!")', r"\\\\", brut)
+        return json.loads(repare)
 
 
 async def _generer(prompt: str, niveau: str) -> str:
@@ -84,7 +97,8 @@ async def generer_flashcards(document_id: int, nombre: int = 8,
     brut = await _generer(
         f"A partir du cours suivant, genere exactement {min(nombre, 20)} flashcards de revision. "
         'Reponds UNIQUEMENT avec un tableau JSON : [{"recto": "question ou notion", '
-        '"verso": "reponse ou definition"}]. Formules en LaTeX $...$.'
+        '"verso": "reponse ou definition"}]. Formules en LaTeX $...$. '
+        "IMPORTANT : dans le JSON, double chaque antislash LaTeX (ecris \\\\frac, \\\\sqrt)."
         f"\n\n---\n{texte}",
         utilisateur.niveau_scolaire,
     )
@@ -116,7 +130,8 @@ async def generer_quiz(document_id: int, nombre: int = 5,
         f"A partir du cours suivant, genere exactement {min(nombre, 15)} questions de quiz QCM. "
         'Reponds UNIQUEMENT avec un tableau JSON : [{"question": "...", '
         '"options": ["A", "B", "C", "D"], "bonne_reponse": "texte exact d\'une option", '
-        '"explication": "pourquoi"}]. Formules en LaTeX $...$.'
+        '"explication": "pourquoi"}]. Formules en LaTeX $...$. '
+        "IMPORTANT : dans le JSON, double chaque antislash LaTeX (ecris \\\\frac, \\\\sqrt)."
         f"\n\n---\n{texte}",
         utilisateur.niveau_scolaire,
     )

@@ -43,9 +43,22 @@ export interface Message {
 export interface EtatGamification {
   xp_total: number;
   niveau: number;
+  nom_niveau?: string;
   streak_jours: number;
-  badges?: string;
+  badges?: string[] | string;
+  seuil_actuel?: number;
+  seuil_suivant?: number | null;
+  progression_pct?: number;
   nouveaux_badges?: string[];
+}
+
+export interface EntreeClassement {
+  nom: string;
+  xp_total: number;
+  niveau: number;
+  nom_niveau?: string;
+  streak_jours?: number;
+  est_moi?: boolean;
 }
 
 class ApiError extends Error {}

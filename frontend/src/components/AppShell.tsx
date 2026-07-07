@@ -1,8 +1,11 @@
 "use client";
 
+import { useEffect } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
+import { restaurerTheme } from "@/lib/theme";
 
 const LIENS = [
   { href: "/chat", icone: "💬", libelle: "Chat" },
@@ -15,6 +18,17 @@ const LIENS = [
 export default function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const { utilisateur, deconnecter } = useAuth();
+
+  useEffect(() => {
+    restaurerTheme();
+    // Temps d'etude reel : 1 battement par minute quand l'onglet est visible
+    const minuteur = setInterval(() => {
+      if (document.visibilityState === "visible") {
+        api("/api/analytics/heartbeat", { method: "POST" }).catch(() => {});
+      }
+    }, 60_000);
+    return () => clearInterval(minuteur);
+  }, []);
 
   return (
     <div className="d-flex">
