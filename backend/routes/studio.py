@@ -165,18 +165,71 @@ async def generer_quiz(document_id: int, nombre: int = 5,
 @router.post("/{document_id}/devoir")
 async def generer_devoir(document_id: int, db: DbSession = Depends(get_db),
                          utilisateur: Utilisateur = Depends(utilisateur_courant)):
+    """Genere le devoir en deux passes distinctes : l'enonce seul, puis le
+    corrige redige a partir de cet enonce exact — separation garantie et
+    corrige parfaitement aligne sur les exercices."""
     document = _document_de(db, document_id, utilisateur.id)
     texte = _texte_document(document)
-    contenu = await _generer(
-        "A partir du cours suivant, redige un devoir complet de mathematiques : "
-        "un enonce structure (3 a 5 exercices progressifs avec bareme sur 20), "
-        "puis un corrige detaille etape par etape. Formules en LaTeX $...$. "
-        "Separe clairement ENONCE et CORRIGE."
+
+    enonce = await _generer(
+        "A partir du cours suivant, redige UNIQUEMENT l'enonce d'un devoir de "
+        "mathematiques : 3 a 5 exercices progressifs (du plus simple au plus "
+        "difficile), chacun avec son bareme (total sur 20 points). "
+        "Structure avec ### Exercice N (X points). Formules en LaTeX $...$. "
+        "N'inclus AUCUN element de solution ni indication de reponse."
         f"\n\n---\n{texte}",
         utilisateur.niveau_scolaire,
     )
+
+    corrige = await _generer(
+        "Voici l'enonce d'un devoir de mathematiques :\n\n"
+        f"{enonce}\n\n"
+        "Redige le corrige complet de CE devoir : pour chaque exercice, la "
+        "solution detaillee etape par etape, le resultat final en **gras**, "
+        "et la repartition des points du bareme. Structure avec "
+        "### Exercice N — corrige. Formules en LaTeX $...$.",
+        utilisateur.niveau_scolaire,
+    )
+
     gamification = attribuer_xp(db, utilisateur.id, xp=XP_DEVOIR)
-    return {"contenu": contenu, "gamification": gamification}
+    return {"enonce": enonce, "corrige": corrige, "gamification": gamification}
+
+
+class SoumissionDevoir(BaseModel):
+    enonce: str = Field(min_length=10)
+    reponses: str = Field(min_length=3)
+    corrige: str = ""
+
+
+@router.post("/{document_id}/devoir/evaluer")
+async def evaluer_devoir(document_id: int, donnees: SoumissionDevoir,
+                         db: DbSession = Depends(get_db),
+                         utilisateur: Utilisateur = Depends(utilisateur_courant)):
+    """L'etudiant soumet sa copie : l'IA la corrige exercice par exercice
+    contre le corrige de reference, note sur 20, et l'XP suit la note (x2)."""
+    _document_de(db, document_id, utilisateur.id)
+
+    evaluation = await _generer(
+        "Tu corriges la copie d'un etudiant.\n\n"
+        f"ENONCE DU DEVOIR :\n{donnees.enonce[:8000]}\n\n"
+        + (f"CORRIGE DE REFERENCE :\n{donnees.corrige[:8000]}\n\n" if donnees.corrige else "")
+        + f"COPIE DE L'ETUDIANT :\n{donnees.reponses[:8000]}\n\n"
+        "Pour CHAQUE exercice : indique les points obtenus sur le bareme "
+        "(### Exercice N — X/Y points), ce qui est juste, chaque erreur "
+        "precise et comment la corriger. Sois juste mais exigeant : un "
+        "exercice non traite vaut 0. Formules en LaTeX $...$.\n"
+        "Termine ta reponse par cette ligne exacte : NOTE_FINALE: X/20",
+        utilisateur.niveau_scolaire,
+    )
+
+    correspondance = re.search(r"NOTE_FINALE\s*:\s*(\d+(?:[.,]\d+)?)", evaluation)
+    note = None
+    if correspondance:
+        note = min(20.0, float(correspondance.group(1).replace(",", ".")))
+    xp = round(note * 2) if note is not None else 10
+    gamification = attribuer_xp(db, utilisateur.id, xp=xp)
+    return {"evaluation": evaluation, "note": note, "xp_gagne": xp,
+            "gamification": gamification}
 
 
 class ScoreQuiz(BaseModel):

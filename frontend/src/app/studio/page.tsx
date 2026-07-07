@@ -37,7 +37,8 @@ export default function PageStudio() {
   const inputFichier = useRef<HTMLInputElement>(null);
 
   const [resume, setResume] = useState("");
-  const [devoir, setDevoir] = useState("");
+  const [enonceDevoir, setEnonceDevoir] = useState("");
+  const [corrigeDevoir, setCorrigeDevoir] = useState("");
   const [cartes, setCartes] = useState<Carte[]>([]);
   const [retournees, setRetournees] = useState<Set<number>>(new Set());
   const [quiz, setQuiz] = useState<QuestionQuiz[]>([]);
@@ -45,6 +46,11 @@ export default function PageStudio() {
   const [corrige, setCorrige] = useState(false);
   const [xpQuiz, setXpQuiz] = useState<number | null>(null);
   const [voirCorrige, setVoirCorrige] = useState(false);
+  const [reponsesDevoir, setReponsesDevoir] = useState("");
+  const [evaluationDevoir, setEvaluationDevoir] = useState("");
+  const [noteDevoir, setNoteDevoir] = useState<number | null>(null);
+  const [xpDevoir, setXpDevoir] = useState<number | null>(null);
+  const [evaluationEnCours, setEvaluationEnCours] = useState(false);
 
   useEffect(() => {
     chargerDocuments();
@@ -56,9 +62,10 @@ export default function PageStudio() {
   }
 
   function reinitialiserContenu() {
-    setResume(""); setDevoir(""); setCartes([]); setQuiz([]);
+    setResume(""); setEnonceDevoir(""); setCorrigeDevoir(""); setCartes([]); setQuiz([]);
     setReponses({}); setCorrige(false); setRetournees(new Set()); setErreur("");
     setXpQuiz(null); setVoirCorrige(false);
+    setReponsesDevoir(""); setEvaluationDevoir(""); setNoteDevoir(null); setXpDevoir(null);
   }
 
   async function selectionner(doc: DocumentCours) {
@@ -112,9 +119,15 @@ export default function PageStudio() {
         setResume(r.contenu);
         setGamification(r.gamification);
       } else if (cible === "devoir") {
-        const r = await api<{ contenu: string; gamification: EtatGamification }>(
+        const r = await api<{ enonce: string; corrige: string; gamification: EtatGamification }>(
           `/api/studio/${docActif.id}/devoir`, { method: "POST" });
-        setDevoir(r.contenu);
+        setEnonceDevoir(r.enonce);
+        setCorrigeDevoir(r.corrige);
+        setVoirCorrige(false);
+        setReponsesDevoir("");
+        setEvaluationDevoir("");
+        setNoteDevoir(null);
+        setXpDevoir(null);
         setGamification(r.gamification);
       } else if (cible === "flashcards") {
         const r = await api<{ flashcards: Carte[]; gamification: EtatGamification }>(
@@ -168,10 +181,32 @@ export default function PageStudio() {
     setXpQuiz(null);
   }
 
-  // Devoir : separation enonce / corrige pour le mode examen
-  const indexCorrige = devoir.search(/#+\s*CORRIG|CORRIG[EÉ]\s*:?/i);
-  const enonceDevoir = indexCorrige === -1 ? devoir : devoir.slice(0, indexCorrige);
-  const corrigeDevoir = indexCorrige === -1 ? "" : devoir.slice(indexCorrige);
+  /** Soumet la copie de l'etudiant : l'IA corrige contre le corrige de
+      reference et note sur 20 (XP = note x 2). */
+  async function soumettreDevoir() {
+    if (!docActif || reponsesDevoir.trim().length < 3) return;
+    setEvaluationEnCours(true);
+    setErreur("");
+    try {
+      const resultat = await api<{ evaluation: string; note: number | null;
+                                   xp_gagne: number; gamification: EtatGamification }>(
+        `/api/studio/${docActif.id}/devoir/evaluer`,
+        { method: "POST",
+          body: JSON.stringify({ enonce: enonceDevoir, corrige: corrigeDevoir,
+                                 reponses: reponsesDevoir }) },
+      );
+      setEvaluationDevoir(resultat.evaluation);
+      setNoteDevoir(resultat.note);
+      setXpDevoir(resultat.xp_gagne);
+      setGamification(resultat.gamification);
+    } catch (err) {
+      setErreur((err as Error).message);
+    } finally {
+      setEvaluationEnCours(false);
+    }
+  }
+
+
 
   return (
     <AppShell>
@@ -257,7 +292,7 @@ export default function PageStudio() {
                 <div className="card p-4"><RenduMaths texte={resume} /></div>
               )}
 
-              {onglet === "devoir" && devoir && (
+              {onglet === "devoir" && enonceDevoir && (
                 <div className="zone-impression">
                   <div className="d-flex gap-2 mb-3 flex-wrap">
                     {corrigeDevoir && (
@@ -275,6 +310,55 @@ export default function PageStudio() {
                     <div className="carte-section-titre">Énoncé</div>
                     <RenduMaths texte={enonceDevoir} />
                   </div>
+
+                  {/* Zone de composition : l'etudiant teste le devoir */}
+                  {!evaluationDevoir && (
+                    <div className="card p-4 mb-3">
+                      <div className="carte-section-titre">Composez votre copie</div>
+                      <textarea className="form-control mb-3" rows={9}
+                                placeholder={"Exercice 1 :\nVotre raisonnement et vos résultats (LaTeX accepté : $x^2$)…\n\nExercice 2 :\n…"}
+                                value={reponsesDevoir}
+                                onChange={(e) => setReponsesDevoir(e.target.value)}
+                                disabled={evaluationEnCours} />
+                      <div className="d-flex align-items-center gap-3 flex-wrap">
+                        <button className="btn btn-primary"
+                                disabled={evaluationEnCours || reponsesDevoir.trim().length < 3}
+                                onClick={soumettreDevoir}>
+                          {evaluationEnCours
+                            ? <><span className="spinner-border spinner-border-sm me-2" />Correction de votre copie…</>
+                            : "Soumettre pour correction"}
+                        </button>
+                        <span className="text-muted small">
+                          Notée sur 20 par l&apos;IA · XP = note × 2
+                        </span>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Copie corrigee */}
+                  {evaluationDevoir && (
+                    <div className="card p-4 mb-3 bordure-corrige">
+                      <div className="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+                        <div className="carte-section-titre mb-0">Correction de votre copie</div>
+                        <div className="d-flex align-items-center gap-2">
+                          {noteDevoir != null && (
+                            <span className={`badge fs-6 ${noteDevoir >= 10 ? "text-bg-success" : "text-bg-danger"}`}>
+                              {noteDevoir} / 20
+                            </span>
+                          )}
+                          {xpDevoir != null && <span className="badge text-bg-warning">+{xpDevoir} XP</span>}
+                        </div>
+                      </div>
+                      <RenduMaths texte={evaluationDevoir} />
+                      <div className="mt-3">
+                        <button className="btn btn-outline-secondary btn-sm"
+                                onClick={() => { setEvaluationDevoir(""); setNoteDevoir(null); setXpDevoir(null); }}>
+                          Recomposer une copie
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
                   {corrigeDevoir && voirCorrige && (
                     <div className="card p-4 bordure-corrige">
                       <div className="carte-section-titre">Corrigé</div>
@@ -283,7 +367,8 @@ export default function PageStudio() {
                   )}
                   {corrigeDevoir && !voirCorrige && (
                     <p className="text-muted small">
-                      Le corrigé est masqué : travaillez l&apos;énoncé, puis affichez-le pour vous corriger.
+                      Le corrigé de référence est masqué : composez d&apos;abord votre copie,
+                      soumettez-la, puis comparez avec le corrigé.
                     </p>
                   )}
                 </div>
