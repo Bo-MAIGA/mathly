@@ -1116,6 +1116,30 @@ a { transition: color var(--transition-rapide); }
   font-size: 0.88rem;
 }
 
+/* --- Piece jointe affichee sur une bulle utilisateur --- */
+.piece-jointe {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.76rem;
+  font-weight: 600;
+  padding: 0.2rem 0.6rem;
+  border-radius: 2rem;
+  background: rgba(255, 255, 255, 0.2);
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  margin-bottom: 0.4rem;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bulle-assistant .piece-jointe {
+  background: var(--couleur-surface-2);
+  border-color: var(--couleur-bordure);
+  color: var(--couleur-texte-2);
+}
+
 /* --- Clavier mathematique (composition de copie) --- */
 .clavier-barre {
   display: flex;

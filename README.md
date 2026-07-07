@@ -1,121 +1,137 @@
-# ∑ Mathly — AI Math Chatbot
+<div align="center">
 
-Assistant IA de mathématiques avec pédagogie adaptative, calcul symbolique, RAG sur documents de cours et gamification. Implémentation du cahier des charges technique v3.0.
+# ∑ Mathly
+
+**Le tuteur de mathématiques IA — du BEPC au doctorat.**
+
+Chat pédagogique adaptatif · Studio de révision (résumés, flashcards, quiz, devoirs notés) · Calcul symbolique · Gamification
+
+![Python](https://img.shields.io/badge/Python-3.11+-3776AB?logo=python&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-0.115+-009688?logo=fastapi&logoColor=white)
+![Next.js](https://img.shields.io/badge/Next.js-14-000000?logo=nextdotjs&logoColor=white)
+![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-15-4169E1?logo=postgresql&logoColor=white)
+![License](https://img.shields.io/badge/licence-MIT-green)
+
+</div>
+
+---
+
+## Pourquoi Mathly ?
+
+Les étudiants n'ont pas tous accès à un professeur particulier. Mathly met un tuteur exigeant et patient dans chaque navigateur : il explique à votre niveau, interroge vos propres documents de cours, génère des devoirs qu'il corrige et note, et transforme la régularité en progression mesurable.
 
 ## Fonctionnalités
 
-- **6 modes pédagogiques** : Standard, Socratique, Indice, Enfant, Professeur, Vérification
-- **6 agents spécialisés** : Général, Algèbre, Analyse, Géométrie, Probabilités, Informatique (36 combinaisons)
-- **10 niveaux académiques** : BEPC → Doctorat → Recherche
-- **IA double fournisseur** : Google Gemini 2.5 Flash (principal) + Claude Haiku (fallback), orchestrés via LangChain
-- **Streaming SSE** : réponses en temps réel, chunk par chunk
-- **Calcul symbolique SymPy** : solve, integrate, diff, limit, simplify, expand, factor, series, matrix, evaluate
-- **Traçage Matplotlib** : graphes de fonctions côté serveur, export base64
-- **RAG ChromaDB** : indexation de PDF de cours + injection de contexte (embeddings Google text-embedding-004)
-- **Gamification** : XP, 10 niveaux, 16 badges, streak quotidien, classement TOP 10
-- **Dashboard analytique** : activité 30 jours, répartition par agent/mode, progression (Chart.js)
-- **Rendu LaTeX** : KaTeX côté frontend
-- **Objectifs quotidiens** : CRUD + suivi de progression
-- **Administration** : gestion utilisateurs, statistiques globales, modules IA
+| | Fonctionnalité | Détails |
+|---|---|---|
+| 💬 | **Chat pédagogique** | 6 modes (Standard, Socratique, Indice, Enfant, Professeur, Vérification) × 6 agents spécialisés (Algèbre, Analyse, Géométrie, Probabilités, Informatique, Général), streaming temps réel |
+| 📎 | **Vos documents** | Joignez un PDF, DOCX ou une photo de cours dans le chat et posez vos questions dessus (RAG ChromaDB + injection garantie du document joint) |
+| 🎙 | **Saisie vocale** | Dictez vos questions en français (Web Speech API) |
+| 📚 | **Studio** | Par source : résumé structuré, flashcards 3D, quiz QCM corrigé et noté, devoir complet |
+| 📝 | **Devoirs notés** | Énoncé et corrigé générés séparément, composition de copie avec **clavier mathématique KaTeX** (aperçu en direct), correction IA notée /20, export PDF |
+| 🧮 | **Calcul symbolique** | 10 opérations SymPy (solve, integrate, diff, limit…) + tracé Matplotlib |
+| 🏆 | **Gamification** | XP, 10 niveaux à courbe exponentielle (Novice → Légende), 16 badges, série quotidienne, classement |
+| 🍅 | **Pomodoro** | Minuteur intégré (25/5, 50/10), panneau déplaçable, +20 XP par cycle |
+| 📊 | **Statistiques** | Activité 30 jours, temps d'étude réel mesuré, répartition par agent/mode, progression |
+| 🌙 | **Mode sombre** | Complet, appliqué instantanément |
+| 🛡 | **Administration** | Gestion des comptes, statistiques globales, modules IA |
 
-## Pile technologique
+## Architecture
 
-| Couche | Technologie |
-|---|---|
-| Backend API | FastAPI 0.115+ / Python 3.11+ |
-| ORM / BDD | SQLAlchemy 2.0 / PostgreSQL 15 (15 tables) |
-| IA | LangChain + Gemini 2.5 Flash + Claude Haiku |
-| Math | SymPy 1.12+ / Matplotlib 3.8+ |
-| RAG | ChromaDB + text-embedding-004 |
-| Frontend | Next.js 14 (App Router) + TypeScript + Bootstrap 5 + KaTeX + Chart.js |
+```
+┌─────────────────────┐         ┌──────────────────────────┐
+│  Frontend Next.js 14 │  HTTP   │     Backend FastAPI       │
+│  TypeScript · React  │────────▶│  SQLAlchemy · JWT · SSE   │
+│  Bootstrap · KaTeX   │◀────────│                           │
+└─────────────────────┘   SSE    └────────────┬─────────────┘
+                                              │
+                     ┌────────────────────────┼────────────────────────┐
+                     ▼                        ▼                        ▼
+            ┌──────────────┐        ┌─────────────────┐      ┌──────────────────┐
+            │ PostgreSQL 15│        │ ChromaDB (RAG)  │      │  LangChain LLM   │
+            │  15 tables   │        │ + embeddings    │      │ Gemini 2.5 Flash │
+            └──────────────┘        │   Google        │      │ ↳ Claude (repli) │
+                                    └─────────────────┘      └──────────────────┘
+```
 
 ## Démarrage rapide
 
-### Backend
+**Prérequis** : Python 3.11+, Node.js 18+, PostgreSQL 15, une clé API [Google Gemini](https://aistudio.google.com/apikey) (gratuite).
 
+**1 — Base de données**
+```bash
+psql -U postgres -c "CREATE USER mathly WITH PASSWORD 'mathly';"
+psql -U postgres -c "CREATE DATABASE mathly OWNER mathly;"
+```
+
+**2 — Backend** (terminal 1)
 ```bash
 cd backend
-python -m venv .venv && source .venv/bin/activate
+python -m venv .venv && source .venv/bin/activate   # Windows : .venv\Scripts\Activate.ps1
 pip install -r requirements.txt
-cp .env.example .env                    # renseigner les clés API + DATABASE_URL
-python seed.py                          # admin + modules IA par défaut
+cp .env.example .env        # renseigner GOOGLE_API_KEY et SECRET_KEY
+python seed.py              # compte admin + modules IA
 uvicorn main:app --reload
 ```
-→ API + docs Swagger : http://localhost:8000/docs
 
-### Frontend
-
+**3 — Frontend** (terminal 2)
 ```bash
 cd frontend
 npm install
-cp .env.local.example .env.local        # NEXT_PUBLIC_API_BASE si le backend n'est pas sur :8000
-npm run dev
+npm run build && npm start   # ou `npm run dev` pour développer
 ```
-→ http://localhost:3000
 
-Les appels `/api/*` du frontend sont automatiquement redirigés vers le backend FastAPI (`next.config.mjs`, `rewrites`).
+➜ Application : **http://localhost:3000** · API : http://localhost:8000/docs
 
-> Prérequis : PostgreSQL 15 en local (ou adapter `DATABASE_URL` dans `.env`), Node.js 18+.
+## Configuration (`backend/.env`)
+
+| Variable | Requis | Description |
+|---|---|---|
+| `DATABASE_URL` | ✅ | `postgresql://mathly:mathly@localhost:5432/mathly` |
+| `SECRET_KEY` | ✅ | Secret JWT — changez-le en production |
+| `GOOGLE_API_KEY` | ✅ | Clé Gemini (chat, Studio, embeddings, vision) |
+| `ANTHROPIC_API_KEY` | — | Repli Claude si Gemini est indisponible |
+| `GEMINI_MODEL` | — | Défaut : `gemini-2.5-flash` |
 
 ## Structure du projet
 
 ```
 backend/
-├── main.py                  # Point d'entrée FastAPI
-├── models.py                # 15 tables SQLAlchemy (ERD v3.0)
-├── schemas.py               # Validation Pydantic
-├── security.py              # JWT + bcrypt
-├── agents/prompts.py        # 6 modes × 6 agents = 36 prompts système
+├── main.py                    Point d'entrée FastAPI
+├── models.py                  15 tables SQLAlchemy
+├── agents/prompts.py          6 modes × 6 agents = 36 prompts système
 ├── services/
-│   ├── llm_service.py       # LangChain : Gemini + fallback Claude, streaming
-│   ├── sympy_service.py     # 10 opérations de calcul symbolique
-│   ├── plot_service.py      # Matplotlib Agg → base64
-│   ├── rag_service.py       # ChromaDB : indexation PDF + recherche sémantique
-│   └── gamification_service.py  # XP / niveaux / badges / streak
-└── routes/                  # auth, chats, messages (SSE), calcul, documents,
-                             # gamification, objectifs, parametres, analytics,
-                             # admin, recherche
-frontend/
-├── src/app/                  # App Router : /, /connexion, /inscription,
-│                             # /chat, /dashboard, /parametres
-├── src/components/RenduMaths.tsx  # Rendu Markdown minimal + LaTeX (KaTeX)
-└── src/lib/
-    ├── api.ts                # Client API (fetch + streaming SSE)
-    └── auth.tsx              # Contexte d'authentification (React)
+│   ├── llm_service.py         LangChain : Gemini + repli Claude, streaming
+│   ├── rag_service.py         ChromaDB : PDF/DOCX/image → chunks → embeddings
+│   ├── sympy_service.py       Calcul symbolique
+│   ├── plot_service.py        Matplotlib → base64
+│   └── gamification_service.py XP · niveaux · badges · série
+└── routes/                    auth · chats · messages (SSE) · studio ·
+                               documents · gamification · analytics · admin
+frontend/src/
+├── app/                       /chat · /studio · /dashboard · /parametres · /admin
+├── components/                AppShell · ClavierMaths · Pomodoro · RenduMaths · Icone
+└── lib/                       client API (fetch + SSE) · auth · thème
+evals/                         Benchmarks (GSM8K, MATH, custom) · juge SymPy + LLM
 ```
 
-## Sections de l'application
-
-- **💬 Chat** : conversations IA (6 modes × 6 agents), streaming SSE, LaTeX, **upload de document** 📎 et **saisie vocale** 🎤 directement dans la barre de saisie
-- **📚 Studio** (style NotebookLM) : ajout de sources (PDF/DOCX/image), puis génération de **résumés, flashcards, quiz interactifs et devoirs complets** — chaque génération rapporte de l'XP
-- **📊 Dashboard** : activité, répartition par agent/mode, classement
-- **⚙️ Paramètres** / **🛡️ Administration**
-
-## Évaluation (evals/)
-
-```
-evals/
-├── metrics.py      → Accuracy, Brier Score, ECE, Hallucination Rate
-├── judge.py        → LLM-as-a-Judge (Claude) + vérificateur SymPy
-├── benchmarks/
-│   ├── gsm8k.py        → Standard de l'industrie (8 500 problèmes)
-│   ├── math_dataset.py → Niveau compétition (12 500 problèmes, 5 niveaux)
-│   └── custom_mi.py    → Benchmark Licence MI (enrichissable via evals/data/custom_mi.json)
-├── run_eval.py     → CLI complet avec export JSON versionné
-└── results/        → Résultats commitables = reproductibilité prouvée
-```
+## Évaluation du pipeline
 
 ```bash
-# depuis la racine, venv backend actif
 python -m evals.run_eval --benchmark custom_mi --limite 10
-python -m evals.run_eval --benchmark gsm8k --limite 50 --juge   # juge Claude en plus
+python -m evals.run_eval --benchmark gsm8k --limite 50 --juge
 ```
+Métriques : accuracy, Brier score, ECE, taux d'hallucination. Résultats JSON versionnés (timestamp + commit) dans `evals/results/`.
 
 ## Feuille de route
 
+- [ ] Notifications élégantes (toasts) et récupération de mot de passe
 - [ ] Annales d'examens (objectif : 500+ questions)
-- [ ] OCR photo d'exercice (Google Vision API)
-- [ ] Flashcards & quiz générés depuis les documents
-- [ ] Collaboration temps réel (WebSockets, groupes d'étude)
-- [ ] 2FA / OAuth Google
-- [ ] Mémoire LangChain persistante (Redis)
+- [ ] Tests automatisés (pytest + Playwright)
+- [ ] Groupes d'étude temps réel (WebSockets)
+- [ ] Mode hors-ligne (modèle local en repli)
+
+## Licence
+
+MIT — utilisez, modifiez, partagez librement.

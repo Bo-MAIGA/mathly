@@ -20,6 +20,7 @@ interface BulleAffichee {
   role: "user" | "assistant";
   contenu: string;
   enCours?: boolean;
+  piece?: string; // nom du document joint a ce message
 }
 
 const SUGGESTIONS: { icone: string; titre: string; texte: string }[] = [
@@ -91,9 +92,10 @@ export default function PageChat() {
   }
 
   /** Coeur de l'envoi : streame la reponse, met a jour titre + gamification. */
-  async function envoyerContenu(contenu: string, documentId?: number) {
+  async function envoyerContenu(contenu: string, documentId?: number, pieceNom?: string) {
     const chat = chatActifRef.current ?? (await nouveauChat());
-    setBulles((b) => [...b, { role: "user", contenu }, { role: "assistant", contenu: "", enCours: true }]);
+    setBulles((b) => [...b, { role: "user", contenu, piece: pieceNom },
+                      { role: "assistant", contenu: "", enCours: true }]);
 
     let texteComplet = "";
     await apiStream(
@@ -129,28 +131,22 @@ export default function PageChat() {
     const contenu = saisie.trim();
     if (!contenu) return;
     setSaisie("");
-    await envoyerContenu(contenu, docJoint?.id);
+    await envoyerContenu(contenu, docJoint?.id, docJoint?.titre);
   }
 
-  /** Upload depuis le chat : indexe le document, le rattache a la conversation
-      et demande immediatement a l'IA de le presenter — la discussion demarre seule. */
+  /** Upload depuis le chat : le document s'attache a la saisie, comme une
+      piece jointe — c'est l'etudiant qui pose ensuite SA question. */
   async function uploaderDepuisChat(evenement: ChangeEvent<HTMLInputElement>) {
     const fichier = evenement.target.files?.[0];
     if (!fichier) return;
     setUploadEnCours(true);
-    setBulles((b) => [...b, { role: "assistant", contenu: `Import et indexation de **${fichier.name}** en cours…` }]);
     try {
       const formData = new FormData();
       formData.append("fichier", fichier);
       const doc = await api<DocumentCours>("/api/documents", { method: "POST", body: formData });
       setDocJoint({ id: doc.id, titre: doc.titre });
-      setBulles((b) => b.slice(0, -1)); // retire le message d'attente
-      await envoyerContenu(
-        `Je viens d'importer le document « ${doc.titre} ». Présente brièvement son contenu (plan, notions abordées), puis propose-moi 3 questions que je pourrais te poser dessus.`,
-        doc.id,
-      );
     } catch (err) {
-      setBulles((b) => [...b.slice(0, -1),
+      setBulles((b) => [...b,
         { role: "assistant", contenu: `**Import échoué :** ${(err as Error).message}` }]);
     } finally {
       setUploadEnCours(false);
@@ -260,6 +256,11 @@ export default function PageChat() {
               <div key={i} className={`bulle bulle-${b.role} d-flex align-items-start gap-2`}>
                 <span className="avatar-icone">{b.role === "user" ? <Icone nom="utilisateur" taille={15} /> : "∑"}</span>
                 <div className="flex-grow-1">
+                  {b.piece && (
+                    <span className="piece-jointe">
+                      <Icone nom="trombone" taille={12} /> {b.piece}
+                    </span>
+                  )}
                   {b.enCours ? <PointsSaisie /> : <RenduMaths texte={b.contenu} />}
                 </div>
               </div>
@@ -274,7 +275,13 @@ export default function PageChat() {
                         title="Détacher ce document"
                         onClick={() => setDocJoint(null)} />
               </span>
-              <span className="text-muted small ms-2">Les questions portent sur ce document.</span>
+              <span className="text-muted small ms-2">Document prêt — posez votre question dessus.</span>
+              <button className="btn btn-link btn-sm text-decoration-none p-0 ms-3 align-baseline"
+                      onClick={() => envoyerContenu(
+                        `Présente le contenu du document « ${docJoint.titre} ».`,
+                        docJoint.id, docJoint.titre)}>
+                Ou demander une présentation
+              </button>
             </div>
           )}
 
