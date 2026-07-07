@@ -46,6 +46,12 @@ def heartbeat(db: DbSession = Depends(get_db),
         db.add(session)
     session.duree_minutes += 1
     db.commit()
+
+    # Regle de serie : 5 minutes d'etude dans la journee suffisent a maintenir
+    # la serie (et rapportent un petit bonus), meme sans envoyer de message.
+    if session.duree_minutes == 5:
+        attribuer_xp(db, utilisateur.id, xp=5)
+
     return {"minutes_aujourdhui": session.duree_minutes}
 
 

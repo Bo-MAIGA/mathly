@@ -43,6 +43,8 @@ export default function PageStudio() {
   const [quiz, setQuiz] = useState<QuestionQuiz[]>([]);
   const [reponses, setReponses] = useState<Record<number, string>>({});
   const [corrige, setCorrige] = useState(false);
+  const [xpQuiz, setXpQuiz] = useState<number | null>(null);
+  const [voirCorrige, setVoirCorrige] = useState(false);
 
   useEffect(() => {
     chargerDocuments();
@@ -56,6 +58,7 @@ export default function PageStudio() {
   function reinitialiserContenu() {
     setResume(""); setDevoir(""); setCartes([]); setQuiz([]);
     setReponses({}); setCorrige(false); setRetournees(new Set()); setErreur("");
+    setXpQuiz(null); setVoirCorrige(false);
   }
 
   async function selectionner(doc: DocumentCours) {
@@ -143,6 +146,32 @@ export default function PageStudio() {
   }
 
   const score = quiz.filter((q) => reponses[q.id] === q.bonne_reponse).length;
+  const nbRepondues = Object.keys(reponses).length;
+
+  /** Correction du quiz : affiche les resultats et credite l'XP au score. */
+  async function corrigerQuiz() {
+    setCorrige(true);
+    if (!docActif) return;
+    try {
+      const resultat = await api<{ xp_gagne: number; gamification: EtatGamification }>(
+        `/api/studio/${docActif.id}/quiz/score`,
+        { method: "POST", body: JSON.stringify({ score, total: quiz.length }) },
+      );
+      setXpQuiz(resultat.xp_gagne);
+      setGamification(resultat.gamification);
+    } catch { /* le score reste affiche meme si l'XP echoue */ }
+  }
+
+  function refaireQuiz() {
+    setReponses({});
+    setCorrige(false);
+    setXpQuiz(null);
+  }
+
+  // Devoir : separation enonce / corrige pour le mode examen
+  const indexCorrige = devoir.search(/#+\s*CORRIG|CORRIG[EÉ]\s*:?/i);
+  const enonceDevoir = indexCorrige === -1 ? devoir : devoir.slice(0, indexCorrige);
+  const corrigeDevoir = indexCorrige === -1 ? "" : devoir.slice(indexCorrige);
 
   return (
     <AppShell>
@@ -229,7 +258,35 @@ export default function PageStudio() {
               )}
 
               {onglet === "devoir" && devoir && (
-                <div className="card p-4"><RenduMaths texte={devoir} /></div>
+                <div className="zone-impression">
+                  <div className="d-flex gap-2 mb-3 flex-wrap">
+                    {corrigeDevoir && (
+                      <button className="btn btn-outline-secondary btn-sm"
+                              onClick={() => setVoirCorrige((v) => !v)}>
+                        {voirCorrige ? "Masquer le corrigé (mode examen)" : "Afficher le corrigé"}
+                      </button>
+                    )}
+                    <button className="btn btn-outline-secondary btn-sm"
+                            onClick={() => window.print()}>
+                      Imprimer / Exporter en PDF
+                    </button>
+                  </div>
+                  <div className="card p-4 mb-3">
+                    <div className="carte-section-titre">Énoncé</div>
+                    <RenduMaths texte={enonceDevoir} />
+                  </div>
+                  {corrigeDevoir && voirCorrige && (
+                    <div className="card p-4 bordure-corrige">
+                      <div className="carte-section-titre">Corrigé</div>
+                      <RenduMaths texte={corrigeDevoir} />
+                    </div>
+                  )}
+                  {corrigeDevoir && !voirCorrige && (
+                    <p className="text-muted small">
+                      Le corrigé est masqué : travaillez l&apos;énoncé, puis affichez-le pour vous corriger.
+                    </p>
+                  )}
+                </div>
               )}
 
               {onglet === "flashcards" && cartes.length > 0 && (
@@ -256,11 +313,45 @@ export default function PageStudio() {
               )}
 
               {onglet === "quiz" && quiz.length > 0 && (
-                <div>
+                <div style={{ maxWidth: 760 }}>
+                  {/* Barre de progression du quiz */}
+                  {!corrige && (
+                    <div className="d-flex align-items-center gap-3 mb-3">
+                      <div className="progress flex-grow-1" style={{ height: 6 }}>
+                        <div className="progress-bar"
+                             style={{ width: `${(nbRepondues / quiz.length) * 100}%`,
+                                      background: "var(--couleur-accent)" }} />
+                      </div>
+                      <span className="text-muted small text-nowrap">
+                        {nbRepondues} / {quiz.length} répondues
+                      </span>
+                    </div>
+                  )}
+
+                  {corrige && (
+                    <div className={`alert ${score === quiz.length ? "alert-success" : "alert-info"} d-flex justify-content-between align-items-center flex-wrap gap-2`}>
+                      <div>
+                        <strong>Score : {score} / {quiz.length}</strong>
+                        {score === quiz.length && " — Sans faute, félicitations."}
+                        {xpQuiz != null && <span className="ms-2 badge text-bg-warning">+{xpQuiz} XP</span>}
+                      </div>
+                      <div className="d-flex gap-2">
+                        <button className="btn btn-sm btn-outline-secondary" onClick={refaireQuiz}>
+                          Refaire ce quiz
+                        </button>
+                        <button className="btn btn-sm btn-primary" disabled={enCours}
+                                onClick={() => generer("quiz")}>
+                          Nouvelles questions
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
                   {quiz.map((q, index) => (
                     <div className="card p-3 mb-3" key={q.id}>
-                      <div className="fw-semibold mb-2">
-                        {index + 1}. <RenduMaths texte={q.question} />
+                      <div className="fw-semibold mb-2 d-flex gap-2">
+                        <span className="numero-question">{index + 1}</span>
+                        <RenduMaths texte={q.question} />
                       </div>
                       {q.options.map((option) => {
                         const choisie = reponses[q.id] === option;
@@ -279,22 +370,22 @@ export default function PageStudio() {
                         );
                       })}
                       {corrige && q.explication && (
-                        <div className="small text-muted mt-2">
+                        <div className="explication-quiz mt-2">
+                          <span className="fw-semibold">Explication.</span>{" "}
                           <RenduMaths texte={q.explication} />
                         </div>
                       )}
                     </div>
                   ))}
-                  {!corrige ? (
-                    <button className="btn btn-success"
-                            disabled={Object.keys(reponses).length < quiz.length}
-                            onClick={() => setCorrige(true)}>
-                      Corriger le quiz
+
+                  {!corrige && (
+                    <button className="btn btn-primary"
+                            disabled={nbRepondues < quiz.length}
+                            onClick={corrigerQuiz}>
+                      {nbRepondues < quiz.length
+                        ? `Répondez aux ${quiz.length - nbRepondues} questions restantes`
+                        : "Corriger le quiz"}
                     </button>
-                  ) : (
-                    <div className="alert alert-info fw-semibold">
-                      Score : {score} / {quiz.length}
-                    </div>
                   )}
                 </div>
               )}

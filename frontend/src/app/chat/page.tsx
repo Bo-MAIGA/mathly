@@ -22,6 +22,17 @@ interface BulleAffichee {
   enCours?: boolean;
 }
 
+const SUGGESTIONS: { icone: string; titre: string; texte: string }[] = [
+  { icone: "calculatrice", titre: "Résoudre",
+    texte: "Résous l'équation $x^2 - 5x + 6 = 0$ en détaillant chaque étape." },
+  { icone: "livre", titre: "Comprendre",
+    texte: "Explique la notion de dérivée avec un exemple concret de la vie courante." },
+  { icone: "coche", titre: "Vérifier",
+    texte: "Vérifie ma solution et indique mes erreurs : " },
+  { icone: "crayon", titre: "Analyser",
+    texte: "Étudie les variations de la fonction $f(x) = x^3 - 3x + 1$." },
+];
+
 export default function PageChat() {
   useExigerConnexion();
 
@@ -224,12 +235,25 @@ export default function PageChat() {
 
           <div id="messages" ref={zoneMessages}>
             {bulles.length === 0 && (
-              <div className="text-center text-muted mt-5">
-                <div className="fs-1 mb-2">∑</div>
-                <p>
-                  Posez votre première question de mathématiques.<br />
-                  Formules LaTeX supportées : <code>$x^2 + 1$</code>. Joignez un document ou dictez votre question.
+              <div className="accueil-chat">
+                <div className="accueil-sigma">∑</div>
+                <h4 className="mb-1">Comment puis-je vous aider&nbsp;?</h4>
+                <p className="text-muted mb-4">
+                  Choisissez un point de départ ou posez directement votre question.
                 </p>
+                <div className="row g-2 justify-content-center">
+                  {SUGGESTIONS.map((suggestion) => (
+                    <div className="col-sm-6" key={suggestion.titre}>
+                      <button className="carte-suggestion"
+                              onClick={() => setSaisie(suggestion.texte)}>
+                        <span className="d-flex align-items-center gap-2 fw-semibold mb-1">
+                          <Icone nom={suggestion.icone} taille={15} /> {suggestion.titre}
+                        </span>
+                        <span className="text-muted small">{suggestion.texte}</span>
+                      </button>
+                    </div>
+                  ))}
+                </div>
               </div>
             )}
             {bulles.map((b, i) => (

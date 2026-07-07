@@ -1046,3 +1046,83 @@ a { transition: color var(--transition-rapide); }
 
 /* Icones du rail : dimension stable */
 .nav-rail-icone { flex-shrink: 0; }
+
+/* --- Accueil du chat : suggestions cliquables --- */
+.accueil-chat {
+  max-width: 640px;
+  margin: 8vh auto 0;
+  text-align: center;
+}
+
+.accueil-sigma {
+  width: 3.4rem;
+  height: 3.4rem;
+  margin: 0 auto 1rem;
+  border-radius: 1rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.7rem;
+  font-weight: 800;
+  color: #fff;
+  background: var(--degrade-marque);
+  box-shadow: var(--ombre-douce);
+}
+
+.carte-suggestion {
+  display: block;
+  width: 100%;
+  text-align: left;
+  background: var(--couleur-surface);
+  border: 1px solid var(--couleur-bordure);
+  border-radius: var(--rayon-l);
+  padding: 0.85rem 1rem;
+  transition: border-color var(--transition-rapide), transform var(--transition-rapide),
+              box-shadow var(--transition-rapide);
+}
+
+.carte-suggestion:hover {
+  border-color: var(--couleur-accent);
+  transform: translateY(-2px);
+  box-shadow: var(--ombre-douce);
+}
+
+.carte-suggestion .small {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* --- Quiz : numero de question, explication --- */
+.numero-question {
+  min-width: 1.6rem;
+  height: 1.6rem;
+  border-radius: 0.5rem;
+  background: var(--couleur-surface-2);
+  color: var(--couleur-texte-2);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.85rem;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.explication-quiz {
+  background: var(--couleur-surface-2);
+  border-radius: var(--rayon-s);
+  padding: 0.6rem 0.85rem;
+  font-size: 0.88rem;
+}
+
+/* --- Devoir : corrige demarque, impression propre --- */
+.bordure-corrige { border-left: 3px solid var(--couleur-succes); }
+
+@media print {
+  body * { visibility: hidden; }
+  .zone-impression, .zone-impression * { visibility: visible; }
+  .zone-impression { position: absolute; inset: 0; padding: 1cm; }
+  .zone-impression .btn, .zone-impression .text-muted.small { display: none; }
+  .zone-impression .card { border: none; box-shadow: none; padding: 0 !important; }
+}

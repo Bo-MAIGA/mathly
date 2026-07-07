@@ -4,6 +4,7 @@ import json
 import re
 
 from fastapi import APIRouter, Depends, HTTPException
+from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session as DbSession
 
 from database import get_db
@@ -176,6 +177,24 @@ async def generer_devoir(document_id: int, db: DbSession = Depends(get_db),
     )
     gamification = attribuer_xp(db, utilisateur.id, xp=XP_DEVOIR)
     return {"contenu": contenu, "gamification": gamification}
+
+
+class ScoreQuiz(BaseModel):
+    score: int = Field(ge=0)
+    total: int = Field(ge=1, le=50)
+
+
+@router.post("/{document_id}/quiz/score")
+def enregistrer_score_quiz(document_id: int, donnees: ScoreQuiz,
+                           db: DbSession = Depends(get_db),
+                           utilisateur: Utilisateur = Depends(utilisateur_courant)):
+    """XP proportionnel au resultat du quiz : 3 XP par bonne reponse,
+    +10 XP de bonus pour un sans-faute."""
+    _document_de(db, document_id, utilisateur.id)
+    score = min(donnees.score, donnees.total)
+    xp = score * 3 + (10 if score == donnees.total else 0)
+    gamification = attribuer_xp(db, utilisateur.id, xp=xp)
+    return {"xp_gagne": xp, "gamification": gamification}
 
 
 @router.get("/{document_id}/flashcards")
