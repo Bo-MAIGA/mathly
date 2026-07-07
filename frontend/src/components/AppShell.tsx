@@ -12,6 +12,7 @@ import { restaurerTheme } from "@/lib/theme";
 const LIENS = [
   { href: "/chat", icone: "chat", libelle: "Chat" },
   { href: "/studio", icone: "livre", libelle: "Studio" },
+  { href: "/coach", icone: "cible", libelle: "Coach" },
   { href: "/dashboard", icone: "graphique", libelle: "Stats" },
   { href: "/parametres", icone: "reglages", libelle: "Réglages" },
 ];

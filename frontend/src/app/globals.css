@@ -1116,6 +1116,43 @@ a { transition: color var(--transition-rapide); }
   font-size: 0.88rem;
 }
 
+/* --- Coach : grille du plan de 30 jours --- */
+.jour-plan {
+  display: block;
+  width: 100%;
+  text-align: left;
+  background: var(--couleur-surface);
+  border: 1px solid var(--couleur-bordure);
+  border-radius: var(--rayon-l);
+  padding: 0.85rem 1rem;
+  height: 100%;
+  transition: border-color var(--transition-rapide), transform var(--transition-rapide),
+              box-shadow var(--transition-rapide);
+}
+
+.jour-plan:hover:not(:disabled) {
+  border-color: var(--couleur-accent);
+  transform: translateY(-2px);
+  box-shadow: var(--ombre-douce);
+}
+
+.jour-plan.termine {
+  background: #f2faf6;
+  border-color: #bfe3d0;
+}
+
+[data-theme="sombre"] .jour-plan.termine {
+  background: #16302a;
+  border-color: #275c47;
+}
+
+.texte-2-lignes {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
 /* --- Piece jointe affichee sur une bulle utilisateur --- */
 .piece-jointe {
   display: inline-flex;
