@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import Pomodoro from "@/components/Pomodoro";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { restaurerTheme } from "@/lib/theme";
@@ -33,7 +34,10 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <div className="d-flex">
       <nav className="nav-rail d-flex flex-column align-items-center py-3">
-        <Link href="/chat" className="nav-rail-marque mb-3" title="Mathly">∑</Link>
+        <Link href="/chat" className="nav-rail-marque mb-3" title="Mathly">
+          <span className="sigma">∑</span>
+          <span className="wordmark">Mathly</span>
+        </Link>
         {LIENS.map((lien) => (
           <Link key={lien.href} href={lien.href} title={lien.libelle}
                 className={`nav-rail-lien ${pathname.startsWith(lien.href) ? "actif" : ""}`}>
@@ -54,6 +58,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
         </button>
       </nav>
       <div className="flex-grow-1 contenu-section">{children}</div>
+      <Pomodoro />
     </div>
   );
 }

@@ -5,12 +5,29 @@ from fastapi import APIRouter, Depends
 from sqlalchemy import func
 from sqlalchemy.orm import Session as DbSession
 
+from pydantic import BaseModel, Field
+
 from database import get_db
 from dependencies import utilisateur_courant
 from models import Chat, Message, SessionEtude, Utilisateur
-from services.gamification_service import obtenir_ou_creer
+from services.gamification_service import attribuer_xp, obtenir_ou_creer
 
 router = APIRouter(prefix="/api/analytics", tags=["analytics"])
+
+XP_POMODORO = 20
+
+
+class PomodoroRequete(BaseModel):
+    minutes: int = Field(ge=5, le=120)
+
+
+@router.post("/pomodoro")
+def pomodoro_termine(donnees: PomodoroRequete, db: DbSession = Depends(get_db),
+                     utilisateur: Utilisateur = Depends(utilisateur_courant)):
+    """Session Pomodoro de travail terminee : bonus d'XP.
+    (Les minutes sont deja comptees par le heartbeat — pas de double comptage.)"""
+    gamification = attribuer_xp(db, utilisateur.id, xp=XP_POMODORO)
+    return {"xp_bonus": XP_POMODORO, "gamification": gamification}
 
 
 @router.post("/heartbeat")

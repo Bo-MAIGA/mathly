@@ -189,10 +189,30 @@ body {
 }
 
 .nav-rail-marque {
-  font-size: 1.6rem;
-  font-weight: 700;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
   color: #fff;
   text-decoration: none;
+  line-height: 1;
+}
+
+.nav-rail-marque .sigma {
+  font-size: 1.7rem;
+  font-weight: 800;
+  background: linear-gradient(135deg, #ffd166, #56b6e0);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.nav-rail-marque .wordmark {
+  font-size: 0.6rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  margin-top: 0.3rem;
+  opacity: 0.85;
 }
 
 .nav-rail-lien {
@@ -213,9 +233,25 @@ body {
   color: #fff;
 }
 
+.nav-rail-lien {
+  position: relative;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
 .nav-rail-lien.actif {
   background: var(--mathly-accent);
   color: #fff;
+}
+
+.nav-rail-lien.actif::before {
+  content: "";
+  position: absolute;
+  left: -7px;
+  top: 22%;
+  height: 56%;
+  width: 3px;
+  border-radius: 2px;
+  background: #ffd166;
 }
 
 .nav-rail-icone { font-size: 1.15rem; }
@@ -544,3 +580,96 @@ body {
 
 [data-theme="sombre"] .alert-danger { background: #3a2027; border-color: #5c2733; color: #f1aeb5; }
 [data-theme="sombre"] .alert-info { background: #16303c; border-color: #1f4a5c; color: #9ecee3; }
+
+/* ============ Raffinements experts ============ */
+
+/* Typographie : hierarchie nette, titres serres */
+h1, h2, h3, h4, .fw-bold { letter-spacing: -0.015em; }
+
+/* En-tete du chat : translucide avec flou (style app native) */
+.entete-chat {
+  backdrop-filter: blur(10px);
+  background: rgba(255, 255, 255, 0.85) !important;
+}
+
+[data-theme="sombre"] .entete-chat {
+  background: rgba(23, 36, 47, 0.85) !important;
+}
+
+/* Barre de saisie du chat : pill flottante */
+.zone-chat form .form-control {
+  border-radius: 2rem;
+  padding-left: 1.1rem;
+}
+
+.zone-chat form .btn { border-radius: 2rem; }
+
+/* Apparition douce des bulles */
+.bulle {
+  animation: apparition 0.22s ease;
+}
+
+@keyframes apparition {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* ============ Pomodoro ============ */
+
+.pomodoro-conteneur {
+  position: fixed;
+  right: 1.25rem;
+  bottom: 1.25rem;
+  z-index: 1050;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.75rem;
+}
+
+.pomodoro-bouton {
+  width: 3.4rem;
+  height: 3.4rem;
+  border-radius: 50%;
+  border: none;
+  background: var(--degrade-marque);
+  color: #fff;
+  font-size: 1.25rem;
+  font-weight: 700;
+  box-shadow: var(--ombre-survol);
+  transition: transform 0.15s ease;
+}
+
+.pomodoro-bouton:hover { transform: scale(1.07); }
+
+.pomodoro-bouton.actif {
+  font-size: 0.82rem;
+  background: #d64545;
+  animation: pulsation 2s infinite;
+}
+
+.pomodoro-carte {
+  width: 260px;
+  animation: apparition 0.2s ease;
+}
+
+.pomodoro-anneau-fond { stroke: #e6ecf2; }
+[data-theme="sombre"] .pomodoro-anneau-fond { stroke: #263643; }
+
+.pomodoro-anneau {
+  transition: stroke-dashoffset 1s linear;
+}
+
+.pomodoro-anneau.travail { stroke: #d64545; }
+.pomodoro-anneau.pause { stroke: #2e9e6b; }
+
+.pomodoro-temps {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  font-size: 1.5rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
