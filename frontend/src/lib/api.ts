@@ -141,8 +141,25 @@ export async function apiStream(
   const decodeur = new TextDecoder();
   let tampon = "";
 
+  // Delai d'inactivite : si aucun octet (chunk ou ping) n'arrive pendant ce
+  // laps de temps, le serveur est bloque — on l'affiche au lieu de laisser
+  // l'indicateur de saisie tourner indefiniment.
+  const DELAI_INACTIVITE_MS = 30_000;
+
   while (true) {
-    const { done, value } = await lecteur.read();
+    let resultat: ReadableStreamReadResult<Uint8Array>;
+    try {
+      resultat = await Promise.race([
+        lecteur.read(),
+        new Promise<never>((_, rejeter) =>
+          setTimeout(() => rejeter(new Error("delai-depasse")), DELAI_INACTIVITE_MS)),
+      ]);
+    } catch {
+      lecteur.cancel().catch(() => {});
+      surErreur("Le serveur ne répond plus. Vérifiez votre connexion et réessayez.");
+      return;
+    }
+    const { done, value } = resultat;
     if (done) break;
     tampon += decodeur.decode(value, { stream: true });
 

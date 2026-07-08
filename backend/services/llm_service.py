@@ -1,4 +1,5 @@
 """Orchestration LLM via LangChain : Gemini (principal) + Claude Haiku (fallback)."""
+import asyncio
 import logging
 from collections.abc import AsyncIterator
 
@@ -9,6 +10,25 @@ from config import get_settings
 
 logger = logging.getLogger(__name__)
 settings = get_settings()
+
+# Delai maximal tolere pour chaque chunk (premier compris). Sans ce garde-fou,
+# un reseau lent ou une API qui ne repond plus bloque le chat indefiniment —
+# c'etait la cause du "ca charge et ne repond jamais".
+DELAI_MAX_PAR_CHUNK = 25.0
+
+
+async def _streamer_avec_timeout(llm, messages):
+    """Consomme le flux LLM en imposant un timeout a CHAQUE chunk (pas
+    seulement au premier) : un modele qui se met a trainer en cours de
+    reponse doit egalement declencher le repli, pas seulement un blocage
+    au demarrage."""
+    iterateur = llm.astream(messages).__aiter__()
+    while True:
+        try:
+            chunk = await asyncio.wait_for(iterateur.__anext__(), timeout=DELAI_MAX_PAR_CHUNK)
+        except StopAsyncIteration:
+            return
+        yield chunk
 
 
 def _gemini():
@@ -48,20 +68,30 @@ async def generer_reponse_stream(
     niveau: str = "terminale",
     contexte_rag: str | None = None,
 ) -> AsyncIterator[tuple[str, str]]:
-    """Streame la reponse en chunks (modele_utilise, texte). Fallback Claude si Gemini echoue."""
+    """Streame la reponse en chunks (modele_utilise, texte).
+
+    Fallback vers Claude UNIQUEMENT si Gemini echoue avant d'avoir emis le
+    moindre chunk (sinon on melangerait deux debuts de reponse differents).
+    Chaque chunk est borne par un timeout : plus de blocage indefini.
+    """
     messages = _construire_messages(historique, question, mode, agent, niveau, contexte_rag)
+    dejarecu = False
 
     try:
         llm = _gemini()
-        async for chunk in llm.astream(messages):
+        async for chunk in _streamer_avec_timeout(llm, messages):
             if chunk.content:
+                dejarecu = True
                 yield settings.gemini_model, chunk.content
         return
     except Exception as exc:
+        if dejarecu:
+            logger.error("Gemini interrompu en cours de reponse : %s", exc)
+            raise
         logger.warning("Gemini indisponible (%s), bascule vers Claude", exc)
 
     llm = _claude()
-    async for chunk in llm.astream(messages):
+    async for chunk in _streamer_avec_timeout(llm, messages):
         if chunk.content:
             texte = chunk.content if isinstance(chunk.content, str) else "".join(
                 p.get("text", "") for p in chunk.content if isinstance(p, dict)
