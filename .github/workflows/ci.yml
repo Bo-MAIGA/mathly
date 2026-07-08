@@ -18,7 +18,7 @@ jobs:
       - name: Dependances de test
         run: >
           pip install fastapi sqlalchemy "pydantic[email]" pydantic-settings
-          bcrypt "python-jose[cryptography]" httpx sympy pytest
+          bcrypt "python-jose[cryptography]" httpx sympy pytest langchain-core
       - name: Suite de tests
         run: python -m pytest backend/tests/ -v
 
