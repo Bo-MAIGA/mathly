@@ -80,6 +80,23 @@ const MESSAGE_BACKEND_INJOIGNABLE =
   `Impossible de contacter le serveur (${API_BASE}). ` +
   "Vérifiez que le backend est démarré : uvicorn main:app --reload";
 
+/** true si le navigateur sait avec certitude qu'il est hors ligne. */
+function estHorsLigne(): boolean {
+  return typeof navigator !== "undefined" && navigator.onLine === false;
+}
+
+/** Se resout des que la connexion revient (immediatement si deja en ligne). */
+function attendreReconnexion(): Promise<void> {
+  if (typeof window === "undefined" || navigator.onLine) return Promise.resolve();
+  return new Promise((resoudre) => {
+    const surReconnexion = () => {
+      window.removeEventListener("online", surReconnexion);
+      resoudre();
+    };
+    window.addEventListener("online", surReconnexion);
+  });
+}
+
 export async function api<T>(chemin: string, options: RequestInit = {}): Promise<T> {
   const estFormData = options.body instanceof FormData;
   let reponse: Response;
@@ -89,6 +106,12 @@ export async function api<T>(chemin: string, options: RequestInit = {}): Promise
       headers: { ...entetes(!estFormData), ...(options.headers || {}) },
     });
   } catch {
+    // Coupure reseau (pas une erreur HTTP) : on attend la reconnexion et on
+    // reessaie automatiquement, plutot que d'echouer definitivement.
+    if (estHorsLigne()) {
+      await attendreReconnexion();
+      return api<T>(chemin, options);
+    }
     throw new ApiError(MESSAGE_BACKEND_INJOIGNABLE);
   }
 
@@ -120,6 +143,7 @@ export async function apiStream(
   surChunk: (texte: string) => void,
   surFin: (donnees: FinStream) => void,
   surErreur: (message: string) => void,
+  surStatut?: (message: string) => void,
 ): Promise<void> {
   let reponse: Response;
   try {
@@ -129,6 +153,11 @@ export async function apiStream(
       body: JSON.stringify(corps),
     });
   } catch {
+    if (estHorsLigne()) {
+      surStatut?.("Connexion perdue — reprise automatique dès le retour du réseau…");
+      await attendreReconnexion();
+      return apiStream(chemin, corps, surChunk, surFin, surErreur, surStatut);
+    }
     surErreur(MESSAGE_BACKEND_INJOIGNABLE);
     return;
   }
@@ -156,6 +185,11 @@ export async function apiStream(
       ]);
     } catch {
       lecteur.cancel().catch(() => {});
+      if (estHorsLigne()) {
+        surStatut?.("Connexion perdue — reprise automatique dès le retour du réseau…");
+        await attendreReconnexion();
+        return apiStream(chemin, corps, surChunk, surFin, surErreur, surStatut);
+      }
       surErreur("Le serveur ne répond plus. Vérifiez votre connexion et réessayez.");
       return;
     }

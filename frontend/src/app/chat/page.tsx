@@ -123,6 +123,15 @@ export default function PageChat() {
           return copie;
         });
       },
+      (statut) => {
+        // Coupure reseau : la requete est en attente de reconnexion, pas
+        // une erreur definitive — le prochain surChunk remplacera ce texte.
+        setBulles((b) => {
+          const copie = [...b];
+          copie[copie.length - 1] = { role: "assistant", contenu: `_${statut}_`, enCours: true };
+          return copie;
+        });
+      },
     );
   }
 

@@ -1047,6 +1047,37 @@ a { transition: color var(--transition-rapide); }
 /* Icones du rail : dimension stable */
 .nav-rail-icone { flex-shrink: 0; }
 
+/* --- Bandeau d'etat reseau --- */
+.bandeau-reseau {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  text-align: center;
+  font-size: 0.82rem;
+  font-weight: 600;
+  padding: 0.45rem 1rem;
+  animation: apparition 0.2s ease;
+}
+
+.bandeau-reseau.hors-ligne {
+  background: #fff3e0;
+  color: #8a5a00;
+  border-bottom: 1px solid #f3d9a8;
+}
+
+.bandeau-reseau.reconnecte {
+  background: #eafaf1;
+  color: #1e7a49;
+  border-bottom: 1px solid #bfe8d0;
+}
+
+[data-theme="sombre"] .bandeau-reseau.hors-ligne {
+  background: #2b2313; color: #f0c878; border-color: #4a3a1a;
+}
+[data-theme="sombre"] .bandeau-reseau.reconnecte {
+  background: #10281c; color: #7fd9a8; border-color: #1e4530;
+}
+
 /* --- Accueil du chat : hero serif + cartes en eventail (esprit Claude.ai) --- */
 .accueil-chat {
   max-width: 720px;
@@ -1147,6 +1178,49 @@ a { transition: color var(--transition-rapide); }
 @media (max-width: 575.98px) {
   .rangee-suggestions { flex-direction: column; align-items: center; }
   .carte-suggestion { width: 100%; max-width: 320px; min-height: auto; }
+}
+
+/* --- Ecrans d'introduction des sections d'apprentissage (Studio, Coach) :
+   meme langage visuel que l'accueil du chat, pour une identite coherente --- */
+.accueil-section {
+  max-width: 520px;
+  margin: 6vh auto 2rem;
+  padding: 0 1rem 1rem;
+  text-align: center;
+  background:
+    radial-gradient(ellipse 70% 60% at 50% 0%, rgba(46, 134, 171, 0.09), transparent 70%),
+    radial-gradient(ellipse 55% 45% at 85% 15%, rgba(255, 184, 76, 0.07), transparent 70%);
+}
+
+.accueil-section-compact { margin-top: 2vh; margin-bottom: 1.5rem; }
+
+.accueil-section-icone {
+  width: 3.2rem;
+  height: 3.2rem;
+  margin: 0 auto 1.1rem;
+  border-radius: 1rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  background: var(--degrade-marque);
+  box-shadow: var(--ombre-douce);
+}
+
+.accueil-section-titre {
+  font-family: var(--font-newsreader), Georgia, serif;
+  font-weight: 500;
+  font-style: italic;
+  font-size: clamp(1.5rem, 3vw, 1.9rem);
+  line-height: 1.25;
+  color: var(--couleur-texte);
+  margin-bottom: 0.75rem;
+}
+
+.accueil-section-texte {
+  color: var(--couleur-texte-2);
+  font-size: 0.9rem;
+  margin-bottom: 1.25rem;
 }
 
 /* --- Quiz : numero de question, explication --- */

@@ -191,12 +191,18 @@ export default function PageCoach() {
 
         {/* ===== Etape 1 : pas de plan -> diagnostic ===== */}
         {!etat && questionsDiag.length === 0 && (
-          <div className="card p-4" style={{ maxWidth: 640 }}>
-            <div className="carte-section-titre">Étape 1 — Diagnostic</div>
-            <p className="text-muted">
+          <div className="accueil-section accueil-section-compact">
+            <div className="accueil-section-icone"><Icone nom="cible" taille={26} epaisseur={1.6} /></div>
+            <h2 className="accueil-section-titre">Où en êtes-vous<br />vraiment&nbsp;?</h2>
+            <p className="accueil-section-texte">
               16 questions couvrant les 8 grands thèmes du concours. Répondez honnêtement,
-              sans aide : le plan sera construit sur vos vraies lacunes.
+              sans aide : votre plan sera construit sur vos vraies lacunes, pas sur des suppositions.
             </p>
+          </div>
+        )}
+
+        {!etat && questionsDiag.length === 0 && (
+          <div className="card p-4 mx-auto" style={{ maxWidth: 640 }}>
             <label className="form-label small fw-semibold">Votre objectif</label>
             <input className="form-control mb-3" value={objectif}
                    onChange={(e) => setObjectif(e.target.value)} />

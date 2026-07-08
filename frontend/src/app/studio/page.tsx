@@ -263,9 +263,19 @@ export default function PageStudio() {
         {/* Zone de travail */}
         <main className="flex-grow-1 p-4 overflow-auto">
           {!docActif ? (
-            <div className="text-center text-muted mt-5">
-              <div className="mb-3 text-muted"><Icone nom="livre" taille={44} epaisseur={1.5} /></div>
-              <p>Sélectionnez ou ajoutez une source pour commencer.</p>
+            <div className="accueil-section">
+              <div className="accueil-section-icone"><Icone nom="livre" taille={26} epaisseur={1.6} /></div>
+              <h2 className="accueil-section-titre">Travaillez vos<br />propres sources</h2>
+              <p className="accueil-section-texte">
+                Ajoutez un PDF, un DOCX ou une photo de cours : Mathly en tire un résumé,
+                des flashcards, un quiz noté et un devoir complet avec correction.
+              </p>
+              {documents.length === 0 && (
+                <button className="btn btn-primary" disabled={enCours}
+                        onClick={() => inputFichier.current?.click()}>
+                  Ajouter votre première source
+                </button>
+              )}
             </div>
           ) : (
             <>

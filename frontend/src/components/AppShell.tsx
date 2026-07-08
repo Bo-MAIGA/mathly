@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import EtatReseau from "@/components/EtatReseau";
 import Icone from "@/components/Icone";
 import Pomodoro from "@/components/Pomodoro";
 import { api } from "@/lib/api";
@@ -62,7 +63,10 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
           </button>
         </div>
       </nav>
-      <div className="flex-grow-1 contenu-section">{children}</div>
+      <div className="flex-grow-1 contenu-section">
+        <EtatReseau />
+        {children}
+      </div>
     </div>
   );
 }
