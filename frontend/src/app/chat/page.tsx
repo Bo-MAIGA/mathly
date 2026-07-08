@@ -232,22 +232,22 @@ export default function PageChat() {
           <div id="messages" ref={zoneMessages}>
             {bulles.length === 0 && (
               <div className="accueil-chat">
-                <div className="accueil-sigma">∑</div>
-                <h4 className="mb-1">Comment puis-je vous aider&nbsp;?</h4>
-                <p className="text-muted mb-4">
-                  Choisissez un point de départ ou posez directement votre question.
-                </p>
-                <div className="row g-2 justify-content-center">
-                  {SUGGESTIONS.map((suggestion) => (
-                    <div className="col-sm-6" key={suggestion.titre}>
-                      <button className="carte-suggestion"
-                              onClick={() => setSaisie(suggestion.texte)}>
-                        <span className="d-flex align-items-center gap-2 fw-semibold mb-1">
-                          <Icone nom={suggestion.icone} taille={15} /> {suggestion.titre}
+                <h1 className="accueil-titre">Que puis-je résoudre<br />pour vous&nbsp;?</h1>
+
+                <div className="rangee-suggestions">
+                  {SUGGESTIONS.map((suggestion, index) => (
+                    <button key={suggestion.titre}
+                            className={`carte-suggestion carte-suggestion-${index % 3}`}
+                            style={{ "--decalage": index } as React.CSSProperties}
+                            onClick={() => setSaisie(suggestion.texte)}>
+                      <div className="d-flex justify-content-between align-items-start">
+                        <span className="carte-suggestion-titre">{suggestion.titre}</span>
+                        <span className="carte-suggestion-envoyer">
+                          <Icone nom="envoyer" taille={13} />
                         </span>
-                        <span className="text-muted small">{suggestion.texte}</span>
-                      </button>
-                    </div>
+                      </div>
+                      <span className="carte-suggestion-texte">{suggestion.texte}</span>
+                    </button>
                   ))}
                 </div>
               </div>

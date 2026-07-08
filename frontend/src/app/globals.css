@@ -1047,51 +1047,106 @@ a { transition: color var(--transition-rapide); }
 /* Icones du rail : dimension stable */
 .nav-rail-icone { flex-shrink: 0; }
 
-/* --- Accueil du chat : suggestions cliquables --- */
+/* --- Accueil du chat : hero serif + cartes en eventail (esprit Claude.ai) --- */
 .accueil-chat {
-  max-width: 640px;
-  margin: 8vh auto 0;
+  max-width: 720px;
+  margin: 10vh auto 0;
+  padding: 0 1rem;
   text-align: center;
+  background:
+    radial-gradient(ellipse 70% 55% at 50% 0%, rgba(46, 134, 171, 0.10), transparent 70%),
+    radial-gradient(ellipse 60% 45% at 80% 20%, rgba(255, 184, 76, 0.08), transparent 70%);
 }
 
-.accueil-sigma {
-  width: 3.4rem;
-  height: 3.4rem;
-  margin: 0 auto 1rem;
-  border-radius: 1rem;
+.accueil-titre {
+  font-family: var(--font-newsreader), Georgia, serif;
+  font-weight: 500;
+  font-style: italic;
+  font-size: clamp(1.9rem, 4.2vw, 2.7rem);
+  line-height: 1.22;
+  letter-spacing: -0.01em;
+  color: var(--couleur-texte);
+  margin-bottom: 3rem;
+}
+
+.rangee-suggestions {
   display: flex;
-  align-items: center;
   justify-content: center;
-  font-size: 1.7rem;
-  font-weight: 800;
-  color: #fff;
-  background: var(--degrade-marque);
-  box-shadow: var(--ombre-douce);
+  gap: 0;
+  flex-wrap: wrap;
 }
 
 .carte-suggestion {
-  display: block;
-  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.5rem;
+  width: 220px;
+  min-height: 168px;
   text-align: left;
   background: var(--couleur-surface);
   border: 1px solid var(--couleur-bordure);
   border-radius: var(--rayon-l);
-  padding: 0.85rem 1rem;
-  transition: border-color var(--transition-rapide), transform var(--transition-rapide),
-              box-shadow var(--transition-rapide);
+  padding: 1rem 1.1rem;
+  box-shadow: 0 2px 10px rgba(15, 40, 60, 0.06);
+  transition: transform var(--transition-normale), box-shadow var(--transition-normale),
+              z-index 0s;
+  position: relative;
+}
+
+/* Chevauchement en eventail : cartes decalees et legerement pivotees,
+   celle du milieu au premier plan — signature visuelle de la reference */
+@media (min-width: 576px) {
+  .carte-suggestion { margin-left: -18px; }
+  .carte-suggestion:first-child { margin-left: 0; }
+  .carte-suggestion-0 { transform: rotate(-3deg) translateY(6px); z-index: 1; }
+  .carte-suggestion-1 { transform: rotate(0deg) translateY(-4px); z-index: 3; }
+  .carte-suggestion-2 { transform: rotate(3deg) translateY(6px); z-index: 1; }
 }
 
 .carte-suggestion:hover {
+  transform: translateY(-6px) rotate(0deg) !important;
+  box-shadow: var(--ombre-survol);
   border-color: var(--couleur-accent);
-  transform: translateY(-2px);
-  box-shadow: var(--ombre-douce);
+  z-index: 5 !important;
 }
 
-.carte-suggestion .small {
+.carte-suggestion-titre {
+  font-weight: 700;
+  font-size: 0.95rem;
+}
+
+.carte-suggestion-envoyer {
+  width: 1.6rem;
+  height: 1.6rem;
+  min-width: 1.6rem;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--couleur-accent);
+  background: var(--couleur-surface-2);
+  transition: background var(--transition-rapide), color var(--transition-rapide);
+}
+
+.carte-suggestion:hover .carte-suggestion-envoyer {
+  background: var(--couleur-accent);
+  color: #fff;
+}
+
+.carte-suggestion-texte {
+  font-size: 0.8rem;
+  color: var(--couleur-texte-2);
+  line-height: 1.45;
   display: -webkit-box;
-  -webkit-line-clamp: 2;
+  -webkit-line-clamp: 4;
   -webkit-box-orient: vertical;
   overflow: hidden;
+}
+
+@media (max-width: 575.98px) {
+  .rangee-suggestions { flex-direction: column; align-items: center; }
+  .carte-suggestion { width: 100%; max-width: 320px; min-height: auto; }
 }
 
 /* --- Quiz : numero de question, explication --- */
